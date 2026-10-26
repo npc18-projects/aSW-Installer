@@ -266,6 +266,23 @@ public sealed class NexusApiClient : IDisposable
         return best;
     }
 
+    /// <summary>
+    /// Endorses one mod for the signed-in user. Only ever called from a button the user pressed (Nexus's rules: nothing on the
+    /// user's behalf without their action). Nexus refuses it for a mod the user hasn't downloaded or only just downloaded;
+    /// the reason comes back as text for the screen.
+    /// </summary>
+    public async Task<(bool Ok, string Message)> EndorseAsync(string gameDomain, int modId, string? version = null, CancellationToken ct = default)
+    {
+        using var body = new FormUrlEncodedContent([new("Version", version ?? "")]);
+        using var resp = await _http.PostAsync($"v1/games/{gameDomain}/mods/{modId}/endorse.json", body, ct);
+        var text = await resp.Content.ReadAsStringAsync(ct);
+        if (resp.IsSuccessStatusCode) return (true, "Endorsed.");
+        if (resp.StatusCode is System.Net.HttpStatusCode.Unauthorized) throw new NexusSignedOutException();
+        string? msg = null;
+        try { msg = JsonDocument.Parse(text).RootElement.TryGetProperty("message", out var m) ? m.GetString() : null; } catch { }
+        return (false, msg ?? $"Nexus said {(int)resp.StatusCode}.");
+    }
+
     /// <summary>Download to disk with SHA-256 verification. Returns actual hash.</summary>
     public async Task<string> DownloadFileAsync(string url, string destPath,
         string? expectedSha256 = null, IProgress<double>? progress = null, CancellationToken ct = default)

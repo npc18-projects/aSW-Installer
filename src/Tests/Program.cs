@@ -1517,6 +1517,28 @@ foreach (var sample in FindSamples())
     try { Directory.Delete(inst, true); } catch { }
 }
 
+// ---- endorse
+{
+    string? url = null, sent = null;
+    NexusApiClient Api(int code, string body) => new(new ApiKeyCredential("k"), new FakeHandler(r =>
+    {
+        url = r.Method + " " + r.RequestUri; sent = r.Content?.ReadAsStringAsync().Result;
+        return new((System.Net.HttpStatusCode)code) { Content = new StringContent(body, Encoding.UTF8, "application/json"), RequestMessage = r };
+    }));
+    using (var ok = Api(200, "{\"message\":\"Endorsed\"}"))
+    {
+        var r = ok.EndorseAsync("fallout4", 123, "1.0").Result;
+        Check("endorse: posts to the mod's endorse address", r.Ok && url!.StartsWith("POST ") && url.EndsWith("/v1/games/fallout4/mods/123/endorse.json") && sent == "Version=1.0", url + " " + sent);
+    }
+    using (var no = Api(403, "{\"message\":\"You must have downloaded the mod before endorsing\"}"))
+    {
+        var r = no.EndorseAsync("fallout4", 123).Result;
+        Check("endorse: a refusal is passed on as text, not thrown", !r.Ok && r.Message.Contains("downloaded"), r.Message);
+    }
+    using (var out401 = Api(401, "{}"))
+        { var signedOut = false; try { out401.EndorseAsync("fallout4", 1).GetAwaiter().GetResult(); } catch (NexusSignedOutException) { signedOut = true; } Check("endorse: a refused sign-in is a sign-out", signedOut); }
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();

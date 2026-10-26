@@ -447,7 +447,7 @@ public partial class MainWindow
             {
                 var name = string.IsNullOrWhiteSpace(m.DisplayName) ? m.InstallAs : m.DisplayName;
                 return new ArchiveRow(name, m.Nexus?.FileSize is long b && b > 0 ? SizeText(b) : "?",
-                    m.Nexus?.FileSize ?? 0);
+                    m.Nexus?.FileSize ?? 0, m.Nexus?.Game, m.Nexus?.ModId ?? 0);
             })
             .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -464,6 +464,24 @@ public partial class MainWindow
     };
 
     private List<ArchiveRow>? _archiveRows;
+
+    /// <summary>Endorses one mod on Nexus when the user presses its button. Never done for them, and never in bulk.</summary>
+    private async void OnEndorse(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: ArchiveRow row } btn || !row.CanEndorse) return;
+        if (_cred is null) { btn.Content = "Sign in first"; return; }
+        btn.IsEnabled = false;
+        try
+        {
+            using var api = new NexusApiClient(_cred);
+            var (ok, message) = await api.EndorseAsync(row.Game!, row.ModId);
+            btn.Content = ok ? "Endorsed" : "Not yet";
+            ToolTip.SetTip(btn, message);
+            if (!ok) btn.IsEnabled = true;
+        }
+        catch (NexusSignedOutException) { btn.Content = "Sign in first"; btn.IsEnabled = true; }
+        catch (Exception ex) { InstallLog.Warn("nexus", "endorse: " + ex.Message); btn.Content = "Failed"; btn.IsEnabled = true; }
+    }
 
     private void OnArchiveSort(object? sender, SelectionChangedEventArgs e) => RefreshArchives();
     private void OnArchiveFilter(object? sender, TextChangedEventArgs e) => RefreshArchives();

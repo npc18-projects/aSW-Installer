@@ -491,9 +491,10 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="local:ArchiveRow">
                                         <Border Background="#171A20" CornerRadius="4" Padding="10,6" Margin="0,0,0,4">
-                                            <Grid ColumnDefinitions="*,120">
+                                            <Grid ColumnDefinitions="*,90,90">
                                                 <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" Foreground="#DDE2EA" FontSize="13" TextTrimming="CharacterEllipsis"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding Size}" Foreground="#9AA3AE" FontSize="12" HorizontalAlignment="Right"/>
+                                                <Button Grid.Column="2" Content="Endorse" Padding="8,2" FontSize="11" HorizontalAlignment="Right" Tag="{Binding}" IsVisible="{Binding CanEndorse}" Click="OnEndorse" ToolTip.Tip="Endorse this mod on Nexus. You must have downloaded it, and Nexus asks for a short wait after the download."/>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
