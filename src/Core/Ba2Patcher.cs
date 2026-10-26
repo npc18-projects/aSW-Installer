@@ -13,26 +13,6 @@ public static class Ba2Patcher
     /// <summary>Where the list of patched files is kept, one path per line relative to the install folder.</summary>
     public static string RecordPath(string instanceDir) => Path.Combine(instanceDir, ".asw", "ba2-patched.txt");
 
-    /// <summary>
-    /// Whether this install's game can read version 8 archives: the Next-Gen exe (1.10.980 and later) can; the older exe the
-    /// collection downgrades to (1.10.163) only with the Backported BA2 Support F4SE plugin. Without one of them, patched
-    /// archives would not load, so nothing is patched.
-    /// </summary>
-    public static (bool Ok, string Detail) GameCanReadV8(string instanceDir)
-    {
-        var game = Path.Combine(instanceDir, "Stock Game");
-        var exe = Path.Combine(game, "Fallout4.exe");
-        if (!File.Exists(exe)) return (false, "Fallout4.exe wasn't found in the install's Stock Game folder.");
-        var v = System.Diagnostics.FileVersionInfo.GetVersionInfo(exe);
-        var ver = new Version(v.FileMajorPart, v.FileMinorPart, v.FileBuildPart, v.FilePrivatePart);
-        if (ver >= new Version(1, 10, 980, 0)) return (true, $"Fallout4.exe {ver} is the Next-Gen version.");
-        var enabled = InstallHealth.ReadMods(instanceDir).Where(m => m.Enabled).Select(m => Path.Combine(instanceDir, "mods", m.Name, "F4SE", "Plugins"));
-        var folders = enabled.Append(Path.Combine(game, "Data", "F4SE", "Plugins"));
-        var plugin = folders.Where(Directory.Exists).SelectMany(d => Directory.EnumerateFiles(d, "*BA2Support*.dll")).FirstOrDefault();
-        return plugin is not null ? (true, $"Fallout4.exe {ver} is the older version, with {Path.GetFileName(plugin)} installed.")
-            : (false, $"Fallout4.exe {ver} is the older version and the Backported BA2 Support plugin isn't installed, so version 8 archives wouldn't load.");
-    }
-
     /// <summary>The header's version, or null when the file isn't a BA2 of a kind the game uses (GNRL or DX10) or can't be read.</summary>
     public static int? ReadVersion(string path)
     {
@@ -66,8 +46,6 @@ public static class Ba2Patcher
     /// <summary>Patches the given files, returning how many were changed and the ones that couldn't be (locked, read-only).</summary>
     public static (int Patched, List<string> Failed) Patch(string instanceDir, IEnumerable<string> files, CancellationToken ct = default)
     {
-        var (ok, why) = GameCanReadV8(instanceDir);
-        if (!ok) throw new InvalidOperationException(why);
         var done = new List<string>();
         var failed = new List<string>();
         foreach (var f in files)

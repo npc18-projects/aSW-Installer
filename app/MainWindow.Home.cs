@@ -215,7 +215,6 @@ public partial class MainWindow
         TxtBa2.IsVisible = true;
         if (_installing) { TxtBa2.Text = "Wait for the current install to finish."; return; }
         if (GameOrMo2Running()) { TxtBa2.Text = "Close Mod Organizer 2 and Fallout 4 first. The archives can't be changed while they are open."; return; }
-        if (Ba2Patcher.GameCanReadV8(dir) is { Ok: false } blocked) { TxtBa2.Text = blocked.Detail; _ba2Pending = null; return; }
         BtnBa2.IsEnabled = false;
         try
         {
