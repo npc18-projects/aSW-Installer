@@ -90,13 +90,10 @@
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="18"/>
         </Style>
-        <Style Selector="TextBox.logbox">
-            <Setter Property="Background" Value="#0C0F13"/>
+        <Style Selector="SelectableTextBlock.logbox">
             <Setter Property="Foreground" Value="#9FE0A8"/>
             <Setter Property="FontFamily" Value="Consolas"/>
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="IsReadOnly" Value="True"/>
-            <Setter Property="BorderThickness" Value="0"/>
         </Style>
         <Style Selector="RadioButton.opt">
             <Setter Property="Foreground" Value="#DDE2EA"/>
@@ -661,7 +658,14 @@
                             <TextBlock x:Name="TxtSpeed" Grid.Column="1" Classes="sub" Foreground="#F2C48D"/>
                         </Grid>
                     </StackPanel>
-                    <TextBox x:Name="TxtLog" Grid.Row="3" Classes="logbox" TextChanged="OnLogChanged"/>
+                    <Grid Grid.Row="3" RowDefinitions="Auto,*">
+                        <CheckBox x:Name="ChkProblemsOnly" Content="Problems only" Margin="0,0,0,6" IsCheckedChanged="OnLogFilterChanged"/>
+                        <Border Grid.Row="1" Background="#0C0F13">
+                            <ScrollViewer x:Name="LogScroll" HorizontalScrollBarVisibility="Auto">
+                                <SelectableTextBlock x:Name="TxtLog" Classes="logbox" Padding="8"/>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
                     <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="10" Margin="0,14,0,0">
                         <Button x:Name="BtnOpenPage" Classes="primary" Click="OnOpenModPage" IsVisible="False">Open the page again</Button>
                         <Button x:Name="BtnCancel" Click="OnCancel">Cancel</Button>

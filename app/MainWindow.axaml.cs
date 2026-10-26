@@ -189,18 +189,37 @@ public partial class MainWindow : Window
     {
         if (_logQueue.IsEmpty) return;
         while (_logQueue.TryDequeue(out var l)) { _logLines.Enqueue(l); if (_logLines.Count > LogKeep) _logLines.Dequeue(); }
-        TxtLog.Text = string.Join(Environment.NewLine, _logLines);
+        RenderLog();
     }
+
+    /// <summary>Warnings are amber and errors red; "Problems only" hides the rest. The text stays selectable.</summary>
+    private void RenderLog()
+    {
+        var problemsOnly = ChkProblemsOnly.IsChecked == true;
+        TxtLog.Inlines!.Clear();
+        var first = true;
+        foreach (var line in _logLines)
+        {
+            var level = LogLines.Level(line);
+            if (problemsOnly && level == LogLevel.Info) continue;
+            if (!first) TxtLog.Inlines.Add(new Avalonia.Controls.Documents.LineBreak());
+            first = false;
+            var run = new Avalonia.Controls.Documents.Run(line);
+            if (level == LogLevel.Error) run.Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#FF7B72"));
+            else if (level == LogLevel.Warn) run.Foreground = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#F2C48D"));
+            TxtLog.Inlines.Add(run);
+        }
+        LogScroll.ScrollToEnd();
+    }
+
+    private void OnLogFilterChanged(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => RenderLog();
 
     private void ClearLog()
     {
         while (_logQueue.TryDequeue(out _)) { }
         _logLines.Clear();
-        TxtLog.Text = "";
+        TxtLog.Inlines!.Clear();
     }
-
-    private void OnLogChanged(object? sender, TextChangedEventArgs e)
-        => TxtLog.CaretIndex = TxtLog.Text?.Length ?? 0;
 
     private void ShowPage(int page)
     {

@@ -1496,6 +1496,15 @@ foreach (var sample in FindSamples())
     try { Directory.Delete(inst, true); } catch { }
 }
 
+// ---- log line colours
+{
+    Check("log: WARN line", LogLines.Level("2026-10-26 13:00:44 [WARN ] [download] download of X failed - retry 1/3 in 4s") == LogLevel.Warn);
+    Check("log: ERROR line", LogLines.Level("2026-10-26 13:00:44 [ERROR] [download] boom") == LogLevel.Error);
+    Check("log: INFO line", LogLines.Level("2026-10-26 13:00:48 [INFO ] [download] fetched abc") == LogLevel.Info);
+    Check("log: a [WARN] in the message of an INFO line doesn't count", LogLines.Level("2026-10-26 13:00:48 [INFO ] [mod] name [WARN] pack") == LogLevel.Info);
+    Check("log: odd lines are info", LogLines.Level("") == LogLevel.Info && LogLines.Level("no brackets") == LogLevel.Info && !LogLines.IsProblem("sample log line"));
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();
