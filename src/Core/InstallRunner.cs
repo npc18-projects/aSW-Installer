@@ -542,9 +542,11 @@ if (numbered >= 1) dumpSignature = true;
                     bool rawDump = false;   // a FOMOD folder is a raw dump only if it shows the option-folder signature below
                     if (isFomod)
                     {
+                        // the installer's own "fomod" folder never appears in a correctly resolved FOMOD install
+                        if (File.Exists(Path.Combine(modDir, "fomod", "ModuleConfig.xml"))) rawDump = true;
                         try
                         {
-                            if (Directory.EnumerateDirectories(modDir).Any(d =>
+                            if (!rawDump && Directory.EnumerateDirectories(modDir).Any(d =>
                                     System.Text.RegularExpressions.Regex.IsMatch(
                                         Path.GetFileName(d), @"^\d{1,3}(\b|\s|[-_.])")))
                                 rawDump = true;

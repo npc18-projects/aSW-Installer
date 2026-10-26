@@ -89,6 +89,8 @@ public static class VortexCollectionMapper
                 : null;
             if (m.TryGetProperty("choices", out var ch) && ch.ValueKind == JsonValueKind.Object)
                 entry.ChoicesJson = ch.GetRawText();
+            else if (FomodChoices.For(entry.Nexus.Md5) is { } shipped)
+                entry.ChoicesJson = shipped;   // the collection saved none for this mod; use the choice we ship for it
             if (m.TryGetProperty("hashes", out var hs) && hs.ValueKind == JsonValueKind.Array)
                 entry.HashesJson = hs.GetRawText();
             if (m.TryGetProperty("patches", out var pt) && pt.ValueKind == JsonValueKind.Object)

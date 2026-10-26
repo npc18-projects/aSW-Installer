@@ -1699,6 +1699,40 @@ foreach (var sample in FindSamples())
     try { Directory.Delete(inst, true); } catch { }
 }
 
+// ---- shipped FOMOD choices for a mod the collection saved none for (LK's Modular Beret: Packed)
+{
+    const string beretMd5 = "305bcda95b9726c263ec7199b9297993";
+    var choices = FomodChoices.For(beretMd5);
+    Check("fomod choices: shipped for the Beret by md5, not for others", choices is not null && choices.Contains("Packed") && FomodChoices.For("00000000000000000000000000000000") is null && FomodChoices.For(null) is null);
+    string? sevenZip = null; try { sevenZip = SevenZip.ExePath; } catch (FileNotFoundException) { }
+    if (sevenZip is null || choices is null) Console.WriteLine("SKIP  Beret FOMOD end-to-end test (7-Zip not found)");
+    else
+    {
+        var root = Path.Combine(Path.GetTempPath(), "asw-beret-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var src = Path.Combine(root, "src"); Directory.CreateDirectory(Path.Combine(src, "fomod")); Directory.CreateDirectory(Path.Combine(src, "Plugins")); Directory.CreateDirectory(Path.Combine(src, "Assets"));
+            File.WriteAllText(Path.Combine(src, "Plugins", "LK-ModularBeret.esp"), "esp"); File.WriteAllText(Path.Combine(src, "Assets", "LK-ModularBeret - Main.ba2"), "ba2"); File.WriteAllText(Path.Combine(src, "Assets", "LK-ModularBeret - Textures.ba2"), "ba2");
+            File.WriteAllText(Path.Combine(src, "Plugins", "LK-ModularBeret-Replacer.esp"), "other");
+            File.WriteAllText(Path.Combine(src, "fomod", "ModuleConfig.xml"),
+                "<config><moduleName>B</moduleName><installSteps order=\"Explicit\"><installStep name=\"LK's Modular Beret\"><optionalFileGroups order=\"Explicit\">"
+                + "<group name=\"Main\" type=\"SelectExactlyOne\"><plugins order=\"Explicit\">"
+                + "<plugin name=\"Packed\"><files><file source=\"Assets\\LK-ModularBeret - Main.ba2\" destination=\"LK-ModularBeret - Main.ba2\"/><file source=\"Assets\\LK-ModularBeret - Textures.ba2\" destination=\"LK-ModularBeret - Textures.ba2\"/><file source=\"Plugins\\LK-ModularBeret.esp\" destination=\"LK-ModularBeret.esp\"/></files></plugin>"
+                + "<plugin name=\"Loose\"><files><file source=\"Plugins\\LK-ModularBeret.esp\" destination=\"LK-ModularBeret.esp\"/></files></plugin>"
+                + "</plugins></group>"
+                + "<group name=\"Integration\" type=\"SelectAny\"><plugins order=\"Explicit\"><plugin name=\"Military Caps\"><files><file source=\"Plugins\\LK-ModularBeret-Replacer.esp\" destination=\"LK-ModularBeret-Replacer.esp\"/></files></plugin></plugins></group>"
+                + "</optionalFileGroups></installStep></installSteps></config>");
+            var zip = Path.Combine(root, "beret.zip"); ZipFile.CreateFromDirectory(src, zip);
+            var inst = Path.Combine(root, "inst"); Directory.CreateDirectory(Path.Combine(inst, "mods"));
+            Mo2InstanceWriter.MaterializeFomod(inst, "Beret", zip, choices);
+            var mod = Path.Combine(inst, "mods", "Beret");
+            Check("Beret: the Packed files are at the mod root, so the plugin loads", File.Exists(Path.Combine(mod, "LK-ModularBeret.esp")) && File.Exists(Path.Combine(mod, "LK-ModularBeret - Main.ba2")) && !Directory.Exists(Path.Combine(mod, "Plugins")) && !Directory.Exists(Path.Combine(mod, "fomod")));
+            Check("Beret: options that weren't chosen are left out", !File.Exists(Path.Combine(mod, "LK-ModularBeret-Replacer.esp")));
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+    }
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();

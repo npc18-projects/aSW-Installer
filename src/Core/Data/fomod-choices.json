@@ -1,0 +1,17 @@
+{
+  "Schema": 1,
+  "Note": "FOMOD choices for mods whose collection saved none. Used only when the collection has no choices for the mod; matched by the file's md5. Same shape as the collection's own choices.",
+  "Entries": [
+    {
+      "Md5": "305bcda95b9726c263ec7199b9297993",
+      "Name": "LK's Modular Beret - Full FOMOD",
+      "Why": "The collection saved no choice, so the mod was unpacked as a plain archive and LK-ModularBeret.esp never loaded. Packed is the option its FOMOD recommends if you are unsure.",
+      "Choices": {
+        "type": "fomod",
+        "options": [
+          { "name": "LK's Modular Beret", "groups": [ { "name": "Main", "choices": [ { "name": "Packed", "idx": 0 } ] } ] }
+        ]
+      }
+    }
+  ]
+}
