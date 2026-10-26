@@ -119,6 +119,13 @@ public partial class MainWindow
                 Grid.SetColumn(fix, 2);
                 row.Children.Add(fix);
             }
+            if (it.Action is { } act && act.StartsWith("fix:", StringComparison.Ordinal))
+            {
+                var apply = new Button { Content = "Fix", Tag = act[4..], VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top, Margin = new Avalonia.Thickness(10, 0, 0, 0) };
+                apply.Click += OnHomeFix;
+                Grid.SetColumn(apply, 2);
+                row.Children.Add(apply);
+            }
             PnlHealth.Children.Add(row);
         }
         var bad = items.Count(i => i.Level == HealthLevel.Fail);
@@ -175,6 +182,21 @@ public partial class MainWindow
             if (ok) InstallLog.Info("config", $"game resolution set to {d.W}x{d.H} (your main display)");
         }
         catch (Exception ex) { InstallLog.Warn("home", ex.Message); TxtHomeStatus.Text = $"Couldn't change it: {ex.Message}"; }
+        RefreshHome();
+    }
+
+    private void OnHomeFix(object? sender, RoutedEventArgs e)
+    {
+        if (InstallState.GetInstallDir() is not { } dir || sender is not Button { Tag: string id } btn) return;
+        if (PostInstallFixes.Load().FirstOrDefault(f => f.Id == id) is not { } fix) return;
+        if (IniBlocker() is { } why) { TxtHomeIniStatus.Text = why; return; }
+        if (!Arm("home-fix-" + id, btn, "Apply this fix?", "Fix"))
+        {
+            TxtHomeIniStatus.Text = $"{fix.Title}: {fix.Detail} The file it changes is kept as {PostInstallFixes.BackupSuffix}. Click again to apply.";
+            return;
+        }
+        try { PostInstallFixes.Apply(dir, fix); TxtHomeIniStatus.Text = $"Done: {fix.Title}."; }
+        catch (Exception ex) { InstallLog.Warn("home", ex.Message); TxtHomeIniStatus.Text = $"Couldn't apply it: {ex.Message}"; }
         RefreshHome();
     }
 

@@ -117,6 +117,8 @@ public static class InstallHealth
         var f4se = Mo2Launcher.FindF4seTitle(instanceDir);
         items.Add(f4se is null ? new("F4SE", HealthLevel.Fail, "Not in Mod Organizer 2's program list.")
             : new("F4SE", HealthLevel.Ok, $"Ready as \"{f4se}\"."));
+        foreach (var fix in PostInstallFixes.Load().Where(f => PostInstallFixes.Needed(instanceDir, f)))
+            items.Add(new(fix.Title, HealthLevel.Warn, fix.Detail, "fix:" + fix.Id));
         return items;
     }
 

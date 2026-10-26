@@ -1539,6 +1539,35 @@ foreach (var sample in FindSamples())
         { var signedOut = false; try { out401.EndorseAsync("fallout4", 1).GetAwaiter().GetResult(); } catch (NexusSignedOutException) { signedOut = true; } Check("endorse: a refused sign-in is a sign-out", signedOut); }
 }
 
+// ---- post-install fixes
+{
+    var inst = Path.Combine(Path.GetTempPath(), "asw-fix-" + Guid.NewGuid().ToString("N")[..8]);
+    var prof = Path.Combine(inst, "profiles", "A StoryWealth"); Directory.CreateDirectory(prof);
+    File.WriteAllLines(Path.Combine(prof, "fallout4.ini"), ["[General]", "sTestFile1=a.esp", "[Display]", "iSize=1"]);
+    File.WriteAllLines(Path.Combine(prof, "plugins.txt"), ["*On.esp", "Off.esp"]);
+    Directory.CreateDirectory(Path.Combine(inst, "mods", "M")); File.WriteAllText(Path.Combine(inst, "mods", "M", "bad.dll"), "x");
+    var json = string.Join("", [
+        "[{'id':'i','title':'T','detail':'D','action':'ini-set','target':'fallout4.ini','section':'Display','key':'iSize','value':'2'},",
+        "{'id':'p','title':'P','detail':'D','action':'enable-plugin','target':'Off.esp'},",
+        "{'id':'m','title':'M','detail':'D','action':'move-file','target':'mods/M/bad.dll'},",
+        "{'id':'x','title':'X','detail':'D','action':'move-file','target':'../outside.txt'},",
+        "{'id':'e','title':'E','detail':'D','action':'run-program','target':'evil.exe'},",
+        "{'id':'s','title':'S','detail':'D','action':'ini-set','target':'../fallout4.ini','section':'a','key':'b','value':'c'}]"]).Replace('\'', '"');
+    var list = PostInstallFixes.Parse(json);
+    static bool Refuses(FixEntry f, string dir) { try { PostInstallFixes.Apply(dir, f); return false; } catch (InvalidOperationException) { return true; } catch (FileNotFoundException) { return true; } }
+    Check("fixes: parsed", list.Count == 6);
+    Check("fixes: the shipped list loads", PostInstallFixes.Load() is not null);
+    Check("fixes: a fix is needed while the problem is there", list.Take(3).All(f => PostInstallFixes.Needed(inst, f)));
+    Check("fixes: unknown actions and paths outside the install are never needed", !PostInstallFixes.Needed(inst, list[3]) && !PostInstallFixes.Needed(inst, list[4]) && !PostInstallFixes.Needed(inst, list[5]));
+    Check("fixes: Apply refuses a bad one", Refuses(list[3], inst) && Refuses(list[4], inst) && Refuses(list[5], inst));
+    foreach (var f in list.Take(3)) PostInstallFixes.Apply(inst, f);
+    Check("fixes: ini value set, backup kept", File.ReadAllText(Path.Combine(prof, "fallout4.ini")).Contains("iSize=2") && File.Exists(Path.Combine(prof, "fallout4.ini.asw-backup")));
+    Check("fixes: plugin switched on, others untouched", File.ReadAllLines(Path.Combine(prof, "plugins.txt")).SequenceEqual(["*On.esp", "*Off.esp"]));
+    Check("fixes: file moved aside, not deleted", !File.Exists(Path.Combine(inst, "mods", "M", "bad.dll")) && File.Exists(Path.Combine(inst, "mods", "M", "bad.dll.asw-backup")));
+    Check("fixes: once applied, no longer needed", list.Take(2).All(f => !PostInstallFixes.Needed(inst, f)));
+    try { Directory.Delete(inst, true); } catch { }
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();
