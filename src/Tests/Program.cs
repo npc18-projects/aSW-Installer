@@ -799,6 +799,18 @@ Check("a '/' in an add-on title doesn't nest the separator folder",
         Check("tool binary points into the Tools folder", ini.Contains("binary=" + Path.Combine(dir, "Tools", "FO4Edit 4.1.5f", "FO4Edit64.exe").Replace(Path.DirectorySeparatorChar, (char)47)));
         Check("Root Builder exe is registered via Root/", ini.Contains("title=F4SE"));
         Check("missing tool is skipped", !ini.Contains("title=Ghost"));
+        var xedit = (string)Mo2InstanceWriter.XEditArgument(new ToolEntry { Name = "FO4Edit", Exe = "x\\FO4Edit64.exe" }, game)!;
+        Check("FO4Edit gets -D: with this install's own Data folder", ini.Contains("arguments=" + xedit) && xedit.StartsWith("-D:\\\"") && xedit.Contains(game.Replace("\\", "\\\\") + "\\\\Data"), xedit);
+        Check("other tools get no arguments", Mo2InstanceWriter.XEditArgument(new ToolEntry { Name = "F4SE", Exe = "f4se_loader.exe" }, game) is null
+            && Mo2InstanceWriter.XEditArgument(new ToolEntry { Name = "FO4Edit", Exe = "FO4Edit64.exe", Args = ["-x"] }, game) is null);
+        // an entry from an earlier run with empty arguments gets it; one the user set is left alone
+        File.WriteAllText(Path.Combine(dir, "ModOrganizer.ini"), ini.Replace("arguments=" + xedit, "arguments="));
+        var edit = new ToolEntry { Name = "FO4Edit", Exe = "Data\\Tools\\FO4Edit 4.1.5f\\FO4Edit64.exe" };
+        Mo2InstanceWriter.WriteCustomExecutables(dir, game, [edit]);
+        Check("an older FO4Edit entry with no arguments is filled in", File.ReadAllText(Path.Combine(dir, "ModOrganizer.ini")).Contains("arguments=" + xedit));
+        File.WriteAllText(Path.Combine(dir, "ModOrganizer.ini"), ini.Replace("arguments=" + xedit, "arguments=-mine"));
+        Mo2InstanceWriter.WriteCustomExecutables(dir, game, [edit]);
+        Check("arguments the user set are kept", File.ReadAllText(Path.Combine(dir, "ModOrganizer.ini")).Contains("arguments=-mine") && !File.ReadAllText(Path.Combine(dir, "ModOrganizer.ini")).Contains(xedit));
 
         var gameFwd = game.Replace('\\', '/');
         File.WriteAllText(Path.Combine(dir, "ModOrganizer.ini"), $"[customExecutables]\n2\\title=A StoryWealth (F4SE)\n2\\binary={gameFwd}/f4se_loader.exe\n");

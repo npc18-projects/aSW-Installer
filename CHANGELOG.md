@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- FO4Edit and FO4EditQuickAutoClean start with `-D:` pointing at your install's own Stock Game Data folder, so they don't find the Steam copy through the registry. Entries made earlier get it on the next run if their arguments are empty; arguments you set are kept.
 - Fixed: Mod Organizer 2 showed its Category Migration prompt the first time a new install was opened. The instance now records the MO2 version it was made for.
 - Install health checks the mod folders: a mod in the list with no folder or an empty one, and half-built `.part` or `.raw` folders left by a stopped install, are named.
 - On a hard drive the game downgrade waits until the downloads finish instead of competing with them. If downloads fail, the downgrade finishes first rather than running on in the background.

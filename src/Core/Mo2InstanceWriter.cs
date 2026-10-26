@@ -877,6 +877,19 @@ public static partial class Mo2InstanceWriter
         return (exe, cwd);
     }
 
+    /// <summary>
+    /// For FO4Edit and its quick-clean variant: <c>-D:"&lt;game&gt;\Data"</c>, so it reads this install's game folder instead of
+    /// finding the Steam one through the registry. Written the way MO2 stores quoted arguments. Null for any other tool, or one
+    /// that already has arguments from the collection.
+    /// </summary>
+    public static string? XEditArgument(ToolEntry t, string gameRoot)
+    {
+        if (t.Args is { Count: > 0 } || string.IsNullOrWhiteSpace(t.Exe)) return null;
+        var file = Path.GetFileName(t.Exe.Replace('/', '\\'));
+        if (!file.StartsWith("FO4Edit", StringComparison.OrdinalIgnoreCase)) return null;
+        return "-D:\\\"" + Path.Combine(gameRoot, "Data").Replace("\\", "\\\\") + "\\\"";
+    }
+
     public static void WriteCustomExecutables(string instanceDir, string gameRoot, List<ToolEntry> tools)
     {
         // These strings go into ModOrganizer.ini line by line, so a line break in one would add keys of its own.
@@ -928,6 +941,18 @@ public static partial class Mo2InstanceWriter
         {
             if (existing.Contains(t.Name))
             {
+                // FO4Edit entries made before this had no arguments: give them the game's Data folder, never replacing ones the user set.
+                if (XEditArgument(t, gameRoot) is { } xa)
+                {
+                    var ti2 = lines.FindIndex(l => l.EndsWith("\\title=" + t.Name, StringComparison.Ordinal));
+                    if (ti2 >= 0)
+                    {
+                        var pfx2 = lines[ti2][..lines[ti2].IndexOf("title=", StringComparison.Ordinal)];
+                        var ai = lines.FindIndex(l => l.StartsWith(pfx2 + "arguments=", StringComparison.Ordinal));
+                        if (ai >= 0 && lines[ai][(pfx2.Length + "arguments=".Length)..].Trim().Length == 0)
+                        { lines[ai] = pfx2 + "arguments=" + xa; refreshed.Add(t.Name + " (arguments)"); }
+                    }
+                }
                 // Entry from an earlier run: repoint it if the tool now resolves elsewhere
                 // (e.g. it has since been moved into the Tools folder).
                 if (ResolveTool(instanceDir, gameRoot, t) is var (nexe, ncwd))
@@ -951,7 +976,7 @@ public static partial class Mo2InstanceWriter
             }
             if (ResolveTool(instanceDir, gameRoot, t) is not var (exe, cwd))
             { InstallLog.Warn("mo2", $"tool {t.Name}: exe not found ({t.Exe}) — skipped"); continue; }
-            var args = t.Args is { Count: > 0 } ? string.Join(" ", t.Args) : "";
+            var args = t.Args is { Count: > 0 } ? string.Join(" ", t.Args) : XEditArgument(t, gameRoot) ?? "";
             added.Add(t.Name);
             lines.Insert(insertAt++, $"{idx}\\title={t.Name}");
             lines.Insert(insertAt++, $"{idx}\\binary={exe}");
