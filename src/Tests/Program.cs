@@ -1733,6 +1733,15 @@ foreach (var sample in FindSamples())
     }
 }
 
+// ---- an open Mod Organizer 2 stops an install before it starts
+{
+    var inst = Path.Combine(Path.GetTempPath(), "asw-mo2open");
+    Check("mo2 open: the install's own ModOrganizer.exe counts", InstallRunner.IsMo2Of(Path.Combine(inst, "ModOrganizer.exe"), inst));
+    Check("mo2 open: another Mod Organizer 2 elsewhere doesn't block this install", !InstallRunner.IsMo2Of(Path.Combine(Path.GetTempPath(), "other-mo2", "ModOrganizer.exe"), inst));
+    Check("mo2 open: one whose location can't be read is assumed to be ours", InstallRunner.IsMo2Of(null, inst));
+    Check("mo2 open: a folder that only shares a name prefix isn't the install", !InstallRunner.IsMo2Of(inst + "-two" + Path.DirectorySeparatorChar + "ModOrganizer.exe", inst));
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();

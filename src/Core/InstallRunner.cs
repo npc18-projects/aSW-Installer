@@ -54,6 +54,28 @@ public sealed class InstallRunner
         return dest;
     }
 
+    /// <summary>The path of a running Mod Organizer 2 that belongs to this install (or one whose location can't be read, which counts as ours), or null.</summary>
+    public static string? OpenMo2For(string instanceDir)
+    {
+        foreach (var p in Process.GetProcesses())
+        {
+            try
+            {
+                if (!p.ProcessName.StartsWith("ModOrganizer", StringComparison.OrdinalIgnoreCase)) continue;
+                string? exe = null;
+                try { exe = p.MainModule?.FileName; } catch { }
+                if (IsMo2Of(exe, instanceDir)) return exe ?? "location unknown";
+            }
+            catch { }
+            finally { p.Dispose(); }
+        }
+        return null;
+    }
+
+    /// <summary>A Mod Organizer 2 exe belongs to the install when it sits inside the install folder. An unreadable location is assumed to be ours.</summary>
+    public static bool IsMo2Of(string? exePath, string instanceDir) =>
+        exePath is null || Mo2InstanceWriter.IsInsideFolder(instanceDir, exePath);
+
     public sealed record ProgressInfo(int Current, int Total, string Phase, string CurrentItem, string? Speed = null);
 
     /// <summary>Raised per log line — UI hooks this to show a live log tail.</summary>
@@ -73,6 +95,10 @@ public sealed class InstallRunner
         IReadOnlyCollection<string>? optionalMods = null, (int W, int H)? gameResolution = null)
     {
         InstallLog.Init(instanceDir);
+        // Stop before anything is downloaded: an open Mod Organizer 2 rewrites modlist.txt and plugins.txt from its own memory when it
+        // closes, which would undo the install (every new mod and plugin would come back switched off).
+        if (OpenMo2For(instanceDir) is { } open)
+            throw new InvalidOperationException($"Mod Organizer 2 is open ({open}). Close it, then run the install again: it rewrites the mod list when it closes and would undo this install.");
         InstallLog.Info("auth", "validating Nexus account...");
         using var api = new NexusApiProxy(apiKey, progress, ct);
         var user = await api.ValidateUserAsync();
