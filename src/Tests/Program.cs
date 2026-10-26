@@ -1591,9 +1591,20 @@ foreach (var sample in FindSamples())
         bytes.AddRange(BitConverter.GetBytes(version)); bytes.AddRange("GNRLpayload"u8.ToArray());
         File.WriteAllBytes(f, bytes.ToArray()); return f;
     }
+    string Plugin(string mod) { var f = Path.Combine(inst, "mods", mod, "F4SE", "Plugins", "BackportedBA2Support.dll"); Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, "x"); return f; }
+    Directory.CreateDirectory(Path.Combine(inst, "Stock Game")); File.WriteAllText(Path.Combine(inst, "Stock Game", "Fallout4.exe"), "no version info");
     var v1 = Make("A/A - Main.ba2", 1); var v7 = Make("B/B - Main.ba2", 7); var v8 = Make("C/C - Main.ba2", 8); var notBa2 = Make("D/D.ba2", 1, magic: false);
+    var oddType = Make("F/F - Main.ba2", 1); { var bytes = File.ReadAllBytes(oddType); "ABCD"u8.CopyTo(bytes.AsSpan(8)); File.WriteAllBytes(oddType, bytes); }
+    static bool Throws2(Action act) { try { act(); return false; } catch (InvalidOperationException) { return true; } }
     var found = Ba2Patcher.Scan(inst);
     Check("ba2: only real version 1 archives are found", found.Count == 1 && Path.GetFullPath(found[0]) == Path.GetFullPath(v1), string.Join(",", found));
+    Check("ba2: refused without Next-Gen exe or backport plugin", Ba2Patcher.GameCanReadV8(inst) is { Ok: false } && Throws2(() => Ba2Patcher.Patch(inst, found)) && Ba2Patcher.ReadVersion(v1) == 1);
+    Directory.CreateDirectory(Path.Combine(inst, "profiles", "A StoryWealth"));
+    File.WriteAllLines(Path.Combine(inst, "profiles", "A StoryWealth", "modlist.txt"), ["+Plug", "-Off"]);
+    Plugin("Off");
+    Check("ba2: a plugin in a disabled mod doesn't count", Ba2Patcher.GameCanReadV8(inst) is { Ok: false });
+    Plugin("Plug");
+    Check("ba2: allowed with the backport plugin in an enabled mod", Ba2Patcher.GameCanReadV8(inst) is { Ok: true });
     var (n, ba2Failed) = Ba2Patcher.Patch(inst, found);
     Check("ba2: patched to version 8, payload intact", n == 1 && ba2Failed.Count == 0 && Ba2Patcher.ReadVersion(v1) == 8 && File.ReadAllText(v1).EndsWith("GNRLpayload"));
     Check("ba2: other versions and non-BA2 files untouched", Ba2Patcher.ReadVersion(v7) == 7 && Ba2Patcher.ReadVersion(v8) == 8 && Ba2Patcher.ReadVersion(notBa2) is null);
