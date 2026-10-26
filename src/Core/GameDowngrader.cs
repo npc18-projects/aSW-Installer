@@ -45,9 +45,10 @@ public static class GameDowngrader
     /// Replaces each target in <paramref name="gameDir"/> that is not already at its expected
     /// version, using the extracted downgrader <paramref name="assetsDir"/>. Returns the number of
     /// files replaced. Throws (leaving the original untouched) if a rebuilt file fails its version check.
+    /// With <paramref name="keepOriginals"/> each file it replaces is first copied to "&lt;name&gt;.asw-orig" (not overwritten if one exists).
     /// </summary>
     public static int Patch(string gameDir, string assetsDir, Func<string, string?>? versionOf = null,
-        IEnumerable<Target>? targets = null, CancellationToken ct = default)
+        IEnumerable<Target>? targets = null, CancellationToken ct = default, bool keepOriginals = false)
     {
         versionOf ??= VersionOf;
         var replaced = 0;
@@ -96,6 +97,8 @@ public static class GameDowngrader
                 if (made != t.ExpectedVersion)
                     throw new InvalidOperationException(
                         $"{t.FileName}: rebuilt file reports version {made ?? "unknown"}, expected {t.ExpectedVersion} — original left untouched");
+                // On the person's own Steam install the next-gen file is kept next to the old one, so the downgrade can be undone.
+                if (keepOriginals && !File.Exists(path + ".asw-orig")) File.Copy(path, path + ".asw-orig");
                 File.Move(tmp, path, overwrite: true);
                 replaced++;
             }

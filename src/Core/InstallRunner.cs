@@ -37,6 +37,23 @@ public sealed class InstallRunner
         }
     }
 
+    /// <summary>
+    /// Moves a mod folder out of mods/ to .asw/replaced/&lt;name&gt;-&lt;time&gt; instead of deleting it, so anything the person changed in it
+    /// survives a re-extract. Only the newest set-aside copy of each mod is kept. Returns where it went.
+    /// </summary>
+    public static string SetAside(string instanceDir, string modDir, string name)
+    {
+        var root = Path.Combine(instanceDir, ".asw", "replaced");
+        Directory.CreateDirectory(root);
+        var safe = Mo2InstanceWriter.SafeName(name, "installAs");
+        foreach (var old in Directory.EnumerateDirectories(root, safe + "-*"))
+            if (Path.GetFileName(old).Length == safe.Length + 15) try { DeleteTree(old); } catch { }   // "-yyyyMMddHHmmss"
+        var dest = Path.Combine(root, safe + "-" + DateTime.Now.ToString("yyyyMMddHHmmss"));
+        Directory.Move(modDir, dest);
+        InstallLog.Info("verify", $"{name}: the old folder is kept in {dest}");
+        return dest;
+    }
+
     public sealed record ProgressInfo(int Current, int Total, string Phase, string CurrentItem, string? Speed = null);
 
     /// <summary>Raised per log line — UI hooks this to show a live log tail.</summary>
@@ -393,7 +410,7 @@ public sealed class InstallRunner
             {
                 var dgArchive = archivePath;
                 var dgGame = effectiveGamePath;
-                downgradeTask = Task.Run(() => RunDowngrader(dgGame, dgArchive, progress, ct), ct);
+                downgradeTask = Task.Run(() => RunDowngrader(dgGame, dgArchive, !stockGame, progress, ct), ct);
             }
             Bump();
             }
@@ -422,7 +439,7 @@ public sealed class InstallRunner
         // Vortex-reuse path returns early — make sure it runs regardless.
         if (needsDowngrade && downgradeTask is null &&
             downgrader is { } dg2 && archiveByInstall.TryGetValue(dg2.InstallAs, out var dgArchive2))
-            downgradeTask = Task.Run(() => RunDowngrader(effectiveGamePath, dgArchive2, progress, ct), ct);
+            downgradeTask = Task.Run(() => RunDowngrader(effectiveGamePath, dgArchive2, !stockGame, progress, ct), ct);
         if (downgradeTask is not null) await downgradeTask;
 
         // ---- Phase 3: materialize everything into the instance.
@@ -557,10 +574,11 @@ if (numbered >= 1) dumpSignature = true;
                             if (!isFomod && File.Exists(archivePath))
                             {
                                 InstallLog.Warn("verify",
-                                    $"{name}: content does not match the collection's hashes/patches — deleting and re-materializing from the archive");
-                                try { DeleteTree(modDir); }
+                                    $"{name}: content does not match the collection's hashes/patches — setting the folder aside and re-materializing from the archive");
+                                // Moved, not deleted: a file the person changed on purpose (an INI tweak) is still in the set-aside copy.
+                                try { SetAside(instanceDir, modDir, name); }
                                 catch (Exception dex)
-                                    { InstallLog.Warn("verify", $"{name}: delete failed ({dex.Message}) — keeping existing install"); }
+                                    { InstallLog.Warn("verify", $"{name}: couldn't set it aside ({dex.Message}) — keeping existing install"); }
                                 continue;
                             }
                             InstallLog.Warn("verify", $"{name}: archive unavailable — cannot re-materialize");
@@ -717,7 +735,7 @@ if (numbered >= 1) dumpSignature = true;
     /// Archive2 Support System plugin lets the old runtime read them.
     /// Runs on a worker thread while the rest of the archives download.
     /// </summary>
-    private static void RunDowngrader(string gamePath, string downgraderArchive,
+    private static void RunDowngrader(string gamePath, string downgraderArchive, bool keepOriginals,
         IProgress<ProgressInfo>? progress, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -731,7 +749,7 @@ if (numbered >= 1) dumpSignature = true;
             var assets = Path.Combine(scratch, "Assets");
             if (!Directory.Exists(Path.Combine(assets, "Patch")))
                 throw new InvalidOperationException("The Downgrader archive has no Assets/Patch folder, so the game can't be downgraded.");
-            var n = GameDowngrader.Patch(gamePath, assets, ct: ct);
+            var n = GameDowngrader.Patch(gamePath, assets, ct: ct, keepOriginals: keepOriginals);
             InstallLog.Info("game", $"downgrader replaced {n} file(s) in {gamePath}");
         }
         finally

@@ -845,6 +845,18 @@ Check("a '/' in an add-on title doesn't nest the separator folder",
         Check("downgrader: already-downgraded file is left alone",
             GameDowngrader.Patch(game, assets, Ver, [new GameDowngrader.Target("Fallout4.exe", "1.10.163.0")]) == 0);
 
+        // in place on the person's own install: the next-gen file is kept as .asw-orig, and never overwritten by a later run
+        File.WriteAllText(Path.Combine(game, "Fallout4.exe"), "next-gen");
+        GameDowngrader.Patch(game, assets, Ver, [new GameDowngrader.Target("Fallout4.exe", "1.10.163.0")], keepOriginals: true);
+        Check("downgrader: the original is kept as .asw-orig when asked", File.ReadAllText(Path.Combine(game, "Fallout4.exe.asw-orig")) == "next-gen");
+        File.WriteAllText(Path.Combine(game, "Fallout4.exe"), "next-gen again");
+        GameDowngrader.Patch(game, assets, Ver, [new GameDowngrader.Target("Fallout4.exe", "1.10.163.0")], keepOriginals: true);
+        Check("downgrader: an existing .asw-orig is not overwritten", File.ReadAllText(Path.Combine(game, "Fallout4.exe.asw-orig")) == "next-gen");
+        File.Delete(Path.Combine(game, "Fallout4.exe.asw-orig"));
+        File.WriteAllText(Path.Combine(game, "Fallout4.exe"), "next-gen");
+        GameDowngrader.Patch(game, assets, Ver, [new GameDowngrader.Target("Fallout4.exe", "1.10.163.0")]);
+        Check("downgrader: no backup is made for the private Stock Game copy", !File.Exists(Path.Combine(game, "Fallout4.exe.asw-orig")));
+
         File.WriteAllText(Path.Combine(game, "Fallout4.exe"), "next-gen");
         var threw = false;
         try { GameDowngrader.Patch(game, assets, _ => "9.9.9.9", [new GameDowngrader.Target("Fallout4.exe", "1.10.163.0")]); }
@@ -1635,6 +1647,20 @@ foreach (var sample in FindSamples())
     var names = AddonRegistry.Load(reg).Addons.Single().Mods.Select(m => m.Name).OrderBy(n => n).ToList();
     Check("registry: a mod an update dropped stays on the record, once", names.SequenceEqual(["Dropped", "Kept", "New"]), string.Join(",", names));
     try { Directory.Delete(inst, true); Directory.Delete(none, true); } catch { }
+}
+
+// ---- a mod folder that fails verification is set aside, not deleted
+{
+    var inst = Path.Combine(Path.GetTempPath(), "asw-aside-" + Guid.NewGuid().ToString("N")[..8]);
+    var mod = Path.Combine(inst, "mods", "My Mod"); Directory.CreateDirectory(mod);
+    File.WriteAllText(Path.Combine(mod, "tweaked.ini"), "my change");
+    var kept = InstallRunner.SetAside(inst, mod, "My Mod");
+    Check("set aside: the folder leaves mods/ with the person's file intact", !Directory.Exists(mod) && File.ReadAllText(Path.Combine(kept, "tweaked.ini")) == "my change");
+    Directory.CreateDirectory(mod); File.WriteAllText(Path.Combine(mod, "tweaked.ini"), "second");
+    Thread.Sleep(1100);
+    var kept2 = InstallRunner.SetAside(inst, mod, "My Mod");
+    Check("set aside: only the newest copy of a mod is kept", !Directory.Exists(kept) && File.ReadAllText(Path.Combine(kept2, "tweaked.ini")) == "second");
+    try { Directory.Delete(inst, true); } catch { }
 }
 
 // ---- the update settings that ship in the exe
