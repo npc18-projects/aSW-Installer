@@ -96,10 +96,13 @@ public static class InstallHealth
             : new("Mod Organizer 2", HealthLevel.Fail, "ModOrganizer.exe isn't in the install folder."));
 
         var mods = ReadMods(instanceDir);
-        var offMods = mods.Where(m => !m.Enabled).Select(m => m.Name).ToList();
+        var leftOut = new HashSet<string>(AddonRegistry.Load(instanceDir).LeftOut, StringComparer.OrdinalIgnoreCase);
+        var offMods = mods.Where(m => !m.Enabled && !leftOut.Contains(m.Name)).Select(m => m.Name).ToList();
+        var offOnPurpose = mods.Where(m => !m.Enabled && leftOut.Contains(m.Name)).Select(m => m.Name).ToList();
+        var onPurpose = offOnPurpose.Count == 0 ? "" : $" {offOnPurpose.Count:N0} more are off on purpose (left out of this install): {Names(offOnPurpose)}.";
         items.Add(mods.Count == 0 ? new("Mods", HealthLevel.Fail, "No mod list found.")
-            : offMods.Count == 0 ? new("Mods", HealthLevel.Ok, $"All {mods.Count:N0} are enabled.")
-            : new("Mods", HealthLevel.Fail, $"{offMods.Count:N0} disabled: {Names(offMods)}"));
+            : offMods.Count == 0 ? new("Mods", HealthLevel.Ok, offOnPurpose.Count == 0 ? $"All {mods.Count:N0} are enabled." : $"All {mods.Count - offOnPurpose.Count:N0} that were installed are enabled.{onPurpose}")
+            : new("Mods", HealthLevel.Fail, $"{offMods.Count:N0} disabled: {Names(offMods)}.{onPurpose}"));
 
         items.Add(ModFoldersItem(instanceDir, mods));
 

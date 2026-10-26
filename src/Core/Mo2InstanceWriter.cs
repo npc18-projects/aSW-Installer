@@ -216,11 +216,24 @@ public static partial class Mo2InstanceWriter
 
         // Mods this run leaves out (an unticked group, optional mods) that are already extracted on disk: list them
         // disabled at the bottom, so MO2 does not re-discover the folders and drop them at the top of the list.
+        var leftOut = new List<string>();
         if (skip is not null)
             foreach (var n in skip.OrderByDescending(x => x, StringComparer.OrdinalIgnoreCase))
                 if (!merged.Any(m => m.Name.Equals(n, StringComparison.OrdinalIgnoreCase))
                     && Directory.Exists(Path.Combine(instanceDir, "mods", SafeName(n, "installAs"))))
+                {
                     merged.Insert(0, (Name: n, Prefix: (char)45));
+                    leftOut.Add(n);
+                }
+        // Remembered, so Install health can tell "left out on purpose" from a mod that got switched off by mistake.
+        try
+        {
+            var regLeft = AddonRegistry.LoadStrict(instanceDir);
+            var installedNow = new HashSet<string>(merged.Where(m => m.Prefix == '+').Select(m => m.Name), StringComparer.OrdinalIgnoreCase);
+            var next = regLeft.LeftOut.Concat(leftOut).Where(n => !installedNow.Contains(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (!next.SequenceEqual(regLeft.LeftOut, StringComparer.OrdinalIgnoreCase)) { regLeft.LeftOut = next; AddonRegistry.Save(instanceDir, regLeft); }
+        }
+        catch (Exception lex) { InstallLog.Warn("mo2", "couldn't record the mods left out: " + lex.Message); }
 
         InstallLog.Info("mo2",
             $"deploy order: {merged.Count} mods; {rep.Rules} before/after rules → {rep.EdgesApplied} edges applied, "

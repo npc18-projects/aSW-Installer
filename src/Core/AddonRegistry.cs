@@ -37,6 +37,8 @@ public sealed class AddonRegistryFile
     public List<string> BaseOptional { get; set; } = [];
     /// <summary>Plugins the installer turned off because a master was missing; turned back on when the master appears.</summary>
     public List<string> AutoDisabled { get; set; } = [];
+    /// <summary>Mods already on disk that an install left out on purpose (an unticked group, optional mods) and listed switched off. Install health doesn't count them as a failure.</summary>
+    public List<string> LeftOut { get; set; } = [];
 }
 
 public static class AddonRegistry

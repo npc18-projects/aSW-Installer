@@ -1681,6 +1681,20 @@ foreach (var sample in FindSamples())
     try { Directory.Delete(inst, true); } catch { }
 }
 
+// ---- mods left out on purpose are not an install failure
+{
+    var inst = Path.Combine(Path.GetTempPath(), "asw-left-" + Guid.NewGuid().ToString("N")[..8]);
+    var prof = Path.Combine(inst, "profiles", "A StoryWealth"); Directory.CreateDirectory(prof);
+    File.WriteAllLines(Path.Combine(prof, "modlist.txt"), ["# header", "+Fine", "-Optional SS2", "-Gone wrong", "-Sep_separator"]);
+    HealthItem ModsItem() => InstallHealth.Check(inst).First(i => i.Label == "Mods");
+    Check("health: a disabled mod is a failure", ModsItem() is { Level: HealthLevel.Fail } f1 && f1.Detail.StartsWith("2 disabled"), ModsItem().Detail);
+    var reg = AddonRegistry.Load(inst); reg.LeftOut = ["Optional SS2"]; AddonRegistry.Save(inst, reg);
+    Check("health: a mod left out on purpose is named but not counted", ModsItem() is { Level: HealthLevel.Fail } f2 && f2.Detail.StartsWith("1 disabled: Gone wrong") && f2.Detail.Contains("1 more are off on purpose"), ModsItem().Detail);
+    File.WriteAllLines(Path.Combine(prof, "modlist.txt"), ["# header", "+Fine", "-Optional SS2"]);
+    Check("health: only left-out mods off means the mods are fine", ModsItem() is { Level: HealthLevel.Ok } f3 && f3.Detail.Contains("off on purpose"), ModsItem().Detail);
+    try { Directory.Delete(inst, true); } catch { }
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();
