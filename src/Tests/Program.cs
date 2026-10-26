@@ -1743,6 +1743,75 @@ foreach (var sample in FindSamples())
     Check("mo2 open: a folder that only shares a name prefix isn't the install", !InstallRunner.IsMo2Of(inst + "-two" + Path.DirectorySeparatorChar + "ModOrganizer.exe", inst));
 }
 
+// ---- Nexus ids for MO2: every installed mod gets a meta.ini
+{
+    var root = Path.Combine(Path.GetTempPath(), "asw-meta-" + Guid.NewGuid().ToString("N")[..8]);
+    try
+    {
+        string Folder(string n) { var d = Path.Combine(root, "mods", n); Directory.CreateDirectory(d); return d; }
+        string Meta(string dir) => File.ReadAllText(Path.Combine(dir, "meta.ini"));
+
+        var a = Folder("New Mod");
+        var o1 = ModMetaWriter.Write(a, 1234, 5678, "2.5", @"D:\Downloads\New Mod-1234-2-5-1700000000.7z");
+        var t = Meta(a);
+        Check("meta: a new mod gets MO2's keys, with the archive by file name only", o1 == ModMetaWriter.Outcome.Written && IniEdit.GetValue(t, "General", "modid") == "1234" && IniEdit.GetValue(t, "General", "gameName") == "Fallout4"
+            && IniEdit.GetValue(t, "General", "repository") == "Nexus" && IniEdit.GetValue(t, "General", "version") == "2.5" && IniEdit.GetValue(t, "General", "installationFile") == "New Mod-1234-2-5-1700000000.7z", t);
+        Check("meta: the installed-files array MO2 reads is there", IniEdit.GetValue(t, "installedFiles", "size") == "1" && IniEdit.GetValue(t, "installedFiles", @"1\modid") == "1234" && IniEdit.GetValue(t, "installedFiles", @"1\fileid") == "5678");
+
+        var b = Folder("Has Ids");
+        const string mo2Own = "[General]\nmodid=99\nversion=1.0\nnotes=mine\n\n[installedFiles]\n1\\modid=99\n1\\fileid=77\nsize=1\n";
+        File.WriteAllText(Path.Combine(b, "meta.ini"), mo2Own);
+        Check("meta: a meta.ini that already has the ids (MO2's own) is left exactly as it is", ModMetaWriter.Write(b, 1234, 5678, "9", null) == ModMetaWriter.Outcome.AlreadyHadIds && Meta(b) == mo2Own);
+
+        var c = Folder("Other Settings");
+        File.WriteAllText(Path.Combine(c, "meta.ini"), "[General]\ncategory=\"5,\"\nnotes=keep me\nversion=3.1\n");
+        ModMetaWriter.Write(c, 11, 22, "ignored-new-version", "x.7z");
+        var tc = Meta(c);
+        Check("meta: the person's own settings and version are kept, the ids are added", IniEdit.GetValue(tc, "General", "notes") == "keep me" && IniEdit.GetValue(tc, "General", "category") == "\"5,\"" && IniEdit.GetValue(tc, "General", "version") == "3.1"
+            && IniEdit.GetValue(tc, "General", "modid") == "11" && IniEdit.GetValue(tc, "installedFiles", @"1\fileid") == "22", tc);
+
+        var d = Folder("No Ids");
+        Check("meta: no Nexus ids means no file is written, and a missing folder is reported", ModMetaWriter.Write(d, 0, 0, "1", null) == ModMetaWriter.Outcome.NoNexusIds && !File.Exists(Path.Combine(d, "meta.ini"))
+            && ModMetaWriter.Write(Path.Combine(root, "mods", "nope"), 1, 1, "1", null) == ModMetaWriter.Outcome.NoFolder);
+
+        // a run: current and older folder names, archive names
+        var m1 = Mod("Run One"); m1.Nexus = new NexusFileRef { ModId = 5, FileId = 50 }; m1.Version = "1";
+        var m2 = Mod("Run Two"); m2.Nexus = new NexusFileRef { ModId = 6, FileId = 60 }; m2.LegacyInstallAs.Add("Old Name Two");
+        var m3 = Mod("Run Three"); m3.Nexus = new NexusFileRef { ModId = 7, FileId = 0 };
+        var m4 = Mod("Not Installed"); m4.Nexus = new NexusFileRef { ModId = 8, FileId = 80 };
+        Folder("Run One"); Folder("Old Name Two"); Folder("Run Three");
+        var run = ModMetaWriter.WriteFor(root, [m1, m2, m3, m4], new Dictionary<string, string> { ["Run One"] = @"C:\dl\run-one.7z" });
+        Check("meta: a run writes for installed mods (also under an older folder name), skips ones with no file id or no folder",
+            run is { Written: 2, NoNexusIds: 1, NotInstalled: 1 } && IniEdit.GetValue(Meta(Path.Combine(root, "mods", "Run One")), "General", "installationFile") == "run-one.7z"
+            && IniEdit.GetValue(Meta(Path.Combine(root, "mods", "Old Name Two")), "installedFiles", @"1\fileid") == "60", run.ToString());
+        Check("meta: running again writes nothing new", ModMetaWriter.WriteFor(root, [m1, m2], null) is { Written: 0, AlreadyHadIds: 2 });
+    }
+    finally { try { Directory.Delete(root, true); } catch { } }
+
+    // the collection's version reaches the mod entry, and an install made earlier is back-filled from the collection copies it kept
+    var inst = Path.Combine(Path.GetTempPath(), "asw-backfill-" + Guid.NewGuid().ToString("N")[..8]);
+    try
+    {
+        Directory.CreateDirectory(Path.Combine(inst, ".asw"));
+        string ModJson(string name, int id, string ver) =>
+            "{\"name\":\"" + name + "\",\"version\":\"" + ver + "\",\"optional\":false,\"domainName\":\"fallout4\",\"source\":{\"type\":\"nexus\",\"modId\":" + id + ",\"fileId\":" + (id * 10) + ",\"md5\":\"m" + id + "\",\"fileSize\":10,\"logicalFilename\":\"" + name + "\"},\"details\":{\"category\":\"\",\"type\":\"\"},\"phase\":0}";
+        var basePath = Path.Combine(inst, ".asw", "a-storywealth.collection.json");
+        File.WriteAllText(basePath, "{\"info\":{\"name\":\"Base\",\"author\":\"A\",\"domainName\":\"fallout4\"},\"mods\":[" + ModJson("Alpha", 1, "1.2") + "," + ModJson("Beta", 2, "final") + "," + ModJson("Gamma", 3, "3") + "],\"modRules\":[],\"plugins\":[],\"pluginRules\":{\"plugins\":[]}}");
+        var mods = VortexCollectionMapper.Map(basePath, OptionalCatalog.BaseAddonId).Mods;
+        Check("meta: the collection's mod version is kept on the mod entry", mods.Select(x => x.Version).SequenceEqual(["1.2", "final", "3"]));
+        foreach (var x in mods.Take(2)) Directory.CreateDirectory(Path.Combine(inst, "mods", x.InstallAs));      // Gamma is not installed
+        File.WriteAllText(Path.Combine(inst, "mods", mods[0].InstallAs, "meta.ini"), "[General]\nmodid=1\n[installedFiles]\n1\\modid=1\n1\\fileid=10\nsize=1\n");   // Alpha already has its ids
+
+        var dry = ModMetaWriter.Backfill(inst, apply: false);
+        Check("meta: a dry run counts what it would do and writes nothing", dry is { Written: 1, AlreadyHadIds: 1, NotInstalled: 1 } && !File.Exists(Path.Combine(inst, "mods", mods[1].InstallAs, "meta.ini")), dry.ToString());
+        var done = ModMetaWriter.Backfill(inst, apply: true);
+        var beta = File.ReadAllText(Path.Combine(inst, "mods", mods[1].InstallAs, "meta.ini"));
+        Check("meta: back-fill writes the missing ones with the collection's ids and version", done is { Written: 1, AlreadyHadIds: 1 } && IniEdit.GetValue(beta, "installedFiles", @"1\fileid") == "20" && IniEdit.GetValue(beta, "General", "version") == "final", beta);
+        Check("meta: a second back-fill finds nothing to do", ModMetaWriter.Backfill(inst, apply: true) is { Written: 0, AlreadyHadIds: 2 });
+    }
+    finally { try { Directory.Delete(inst, true); } catch { } }
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();

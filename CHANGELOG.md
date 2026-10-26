@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Every mod the installer installs now gets a `meta.ini` with its Nexus mod id, file id and version (taken from the collection), the same file MO2 writes for mods it installs itself. MO2 then knows each mod's Nexus page, and tools that read it can tell which Nexus file a mod is. A `meta.ini` that already has the ids is left alone, and other settings in one are kept.
+- Home: "Add Nexus info to mods" does the same for mods installed earlier, from the collections the install kept. Press once to count, again to add. It asks you to close MO2 first.
 - The Combined Arms MK12 patch in the Scourge + True Damage add-on is now optional and waits for the Tacti-Cool add-on, which contains Combined Arms (the Modern Weapon Pack and Expansion Pack; its master is `CombinedArmsNV.esp`). Before, the patch installed with no master and its plugin stayed off.
 - An install now stops at the start if Mod Organizer 2 is open in the install folder. Before, it only warned at the very end: MO2 then rewrote the mod list when it closed, and every mod and plugin the install had added came back switched off. A copy of MO2 running from another folder doesn't block it.
 - LK's Modular Beret is installed with its "Packed" option. The collection saved no FOMOD choice for it, so it was unpacked as a plain archive and its plugin never loaded (which kept `LK-ArmorPack-01-Extras-LKB.esp` off). A choice the collection does carry always wins; ours is a fallback in `src/Core/Data/fomod-choices.json`. An install that already has the plain-archive copy is redone on the next run.

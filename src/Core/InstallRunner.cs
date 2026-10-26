@@ -665,6 +665,13 @@ if (numbered >= 1) dumpSignature = true;
         var optionalNames = new HashSet<string>(excludedMods, StringComparer.OrdinalIgnoreCase);
         optionalNames.UnionWith(rootMods);
         optionalNames.UnionWith(Mo2InstanceWriter.InstalledTools(instanceDir));   // live in <instance>/Tools, not the mod list
+        // MO2 keeps a mod's Nexus ids in its meta.ini. The collection names them, so give every mod this run installed its ids.
+        try
+        {
+            var meta = ModMetaWriter.WriteFor(instanceDir, coreMods, archiveByInstall);
+            InstallLog.Info("mo2", $"Nexus info for MO2: wrote {meta.Written} meta.ini file(s); {meta.AlreadyHadIds} already had ids" + (meta.NoNexusIds > 0 ? $"; {meta.NoNexusIds} mod(s) have no Nexus file id in the collection" : ""));
+        }
+        catch (Exception mex) { InstallLog.Warn("mo2", "couldn't write the Nexus info for MO2: " + mex.Message); }
         Mo2InstanceWriter.WriteLoadFiles(instanceDir, plan, optionalNames, effectiveGamePath, isAddon);
         // Tools are registered last: their executables live in mod folders and the game root (F4SE), which exist only now.
         Mo2InstanceWriter.WriteCustomExecutables(instanceDir, effectiveGamePath, manifest.Tools);

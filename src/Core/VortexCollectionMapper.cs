@@ -68,6 +68,7 @@ public static class VortexCollectionMapper
             // same name, or modlist.txt lists a mod MO2 can't find and the real folder shows up disabled at the top.
             entry.InstallAs = Mo2InstanceWriter.SafeName($"{prefix} - {modName}", "installAs");
             entry.DisplayName = m.TryGetProperty("name", out var dn) && dn.ValueKind == JsonValueKind.String ? dn.GetString()! : modName;
+            entry.Version = m.TryGetProperty("version", out var mv) && mv.ValueKind == JsonValueKind.String ? mv.GetString()!.Trim() : "";
             if (m.TryGetProperty("instructions", out var ins) && ins.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(ins.GetString()))
                 entry.Instructions = ins.GetString()!.Trim();
             if (prefix != BasePrefix)

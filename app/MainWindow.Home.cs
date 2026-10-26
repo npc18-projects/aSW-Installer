@@ -241,6 +241,46 @@ public partial class MainWindow
         finally { BtnBa2.IsEnabled = true; BtnBa2Undo.IsVisible = File.Exists(Ba2Patcher.RecordPath(dir)); }
     }
 
+    private int _nexusInfoPending = -1;
+
+    /// <summary>
+    /// First press: count the mods whose folder has no Nexus info for MO2 (a meta.ini with the mod id and file id). Second press: write it from the
+    /// collections' own ids. Existing settings in a meta.ini are kept, and one that already has the ids is left alone.
+    /// </summary>
+    private async void OnNexusInfo(object? sender, RoutedEventArgs e)
+    {
+        if (InstallState.GetInstallDir() is not { } dir) return;
+        TxtNexusInfo.IsVisible = true;
+        if (_installing) { TxtNexusInfo.Text = "Wait for the current install to finish."; return; }
+        if (GameOrMo2Running()) { TxtNexusInfo.Text = "Close Mod Organizer 2 first. It keeps its own copy of each mod's info and could write over this."; _nexusInfoPending = -1; return; }
+        BtnNexusInfo.IsEnabled = false;
+        try
+        {
+            if (_nexusInfoPending < 0)
+            {
+                TxtNexusInfo.Text = "Reading the collections...";
+                var r = await Task.Run(() => ModMetaWriter.Backfill(dir, apply: false));
+                if (r.Written == 0) TxtNexusInfo.Text = $"Nothing to add: {r.AlreadyHadIds:N0} mods already have their Nexus ids in MO2.";
+                else
+                {
+                    _nexusInfoPending = r.Written;
+                    TxtNexusInfo.Text = $"{r.Written:N0} mods have no Nexus info for MO2. Press again to add it: a meta.ini in each mod's folder with the mod id, file id and version from the collection. Anything already in a meta.ini is kept.";
+                    BtnNexusInfo.Content = $"Add to {r.Written:N0} mods";
+                }
+            }
+            else
+            {
+                _nexusInfoPending = -1;
+                var r = await Task.Run(() => ModMetaWriter.Backfill(dir, apply: true));
+                TxtNexusInfo.Text = $"Wrote Nexus info for {r.Written:N0} mods. MO2 shows it the next time it starts.";
+                BtnNexusInfo.Content = "Add Nexus info to mods";
+                InstallLog.Info("mo2", $"Nexus info for MO2 added to {r.Written} existing mod(s)");
+            }
+        }
+        catch (Exception ex) { InstallLog.Warn("home", ex.Message); TxtNexusInfo.Text = "Couldn't do it: " + ex.Message; _nexusInfoPending = -1; BtnNexusInfo.Content = "Add Nexus info to mods"; }
+        finally { BtnNexusInfo.IsEnabled = true; }
+    }
+
     private async void OnBa2Undo(object? sender, RoutedEventArgs e)
     {
         if (InstallState.GetInstallDir() is not { } dir) return;

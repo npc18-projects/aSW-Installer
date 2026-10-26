@@ -103,6 +103,9 @@ public sealed class ModEntry
     /// <summary>The mod's name as the collection lists it (what a person would recognise); InstallAs is the folder name.</summary>
     [JsonPropertyName("displayName")] public string DisplayName { get; set; } = "";
 
+    /// <summary>The mod's version as the collection lists it ("1.2", "final"); written into the mod's meta.ini for MO2.</summary>
+    [JsonPropertyName("version")] public string Version { get; set; } = "";
+
     /// <summary>Vortex install phase. Lower phases install (and so deploy) first;
     /// the baseline for deploy order before modRules are applied.</summary>
     [JsonPropertyName("phase")] public int Phase { get; set; }
