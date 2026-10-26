@@ -1505,6 +1505,18 @@ foreach (var sample in FindSamples())
     Check("log: odd lines are info", LogLines.Level("") == LogLevel.Info && LogLines.Level("no brackets") == LogLevel.Info && !LogLines.IsProblem("sample log line"));
 }
 
+// ---- file conflict scan
+{
+    var inst = Path.Combine(Path.GetTempPath(), "asw-conf-" + Guid.NewGuid().ToString("N")[..8]);
+    void F(string mod, string rel) { var f = Path.Combine(inst, "mods", mod, rel); Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, "x"); }
+    F("High", "Data/a.nif"); F("High", "Data/only-high.nif"); F("Low", "Data/A.NIF"); F("Low", "readme.txt"); F("High", "readme.txt"); F("Off", "Data/a.nif");
+    Directory.CreateDirectory(Path.Combine(inst, "profiles", "A StoryWealth"));
+    File.WriteAllLines(Path.Combine(inst, "profiles", "A StoryWealth", "modlist.txt"), ["# header", "+High", "-Off", "+Low"]);
+    var r = ConflictScan.Run(inst);
+    Check("conflicts: higher priority wins, case-insensitive, docs and disabled mods ignored", r is { ConflictingFiles: 1, EnabledMods: 2 } && r.Pairs is [{ Winner: "High", Loser: "Low", Files: 1 }], J(r.Pairs.Select(p => $"{p.Winner}>{p.Loser}:{p.Files}")));
+    try { Directory.Delete(inst, true); } catch { }
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();

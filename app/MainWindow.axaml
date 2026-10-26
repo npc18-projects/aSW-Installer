@@ -332,6 +332,8 @@
                                     </Grid>
                                     <StackPanel x:Name="PnlHealth" Spacing="8"/>
                                     <TextBlock x:Name="TxtHomeIniStatus" Classes="info" FontSize="12" TextWrapping="Wrap"/>
+                                    <Button x:Name="BtnScanConflicts" HorizontalAlignment="Left" Click="OnScanConflicts">Scan for file conflicts</Button>
+                                    <TextBlock x:Name="TxtConflicts" FontSize="12" TextWrapping="Wrap" Foreground="#B8BEC9" IsVisible="False"/>
                                 </StackPanel>
                             </Border>
                             <Border Classes="card">
