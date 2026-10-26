@@ -137,11 +137,17 @@ public static class InstallHealth
                 && !Directory.EnumerateFileSystemEntries(Path.Combine(modsDir, m.Name)).Any()).Select(m => m.Name).ToList();
             var leftovers = Directory.EnumerateDirectories(modsDir, "*.part").Concat(Directory.EnumerateDirectories(modsDir, "*.raw"))
                 .Select(Path.GetFileName).Where(n => n is not null).Select(n => n!).ToList();
-            if (gone.Count + empty.Count + leftovers.Count == 0) return new("Mod folders", HealthLevel.Ok, "Every mod has its files.");
+            // A mod unpacked as a plain archive although it ships a FOMOD installer: the collection saved no choices for it, so its
+            // plugins sit in a subfolder MO2 never reads and any plugin that needs them is switched off.
+            var noChoices = mods.Where(m => File.Exists(Path.Combine(modsDir, m.Name, "fomod", "ModuleConfig.xml"))).Select(m => m.Name).ToList();
+            if (gone.Count + empty.Count + leftovers.Count == 0 && noChoices.Count == 0) return new("Mod folders", HealthLevel.Ok, "Every mod has its files.");
+            if (gone.Count + empty.Count + leftovers.Count == 0)
+                return new("Mod folders", HealthLevel.Warn, $"{noChoices.Count:N0} unpacked without their FOMOD choices (the collection saved none): {Names(noChoices)}. Their plugins won't load, and plugins that need them stay off.");
             var parts = new List<string>();
             if (gone.Count > 0) parts.Add($"{gone.Count:N0} in the list have no folder: {Names(gone)}");
             if (empty.Count > 0) parts.Add($"{empty.Count:N0} are empty: {Names(empty)}");
             if (leftovers.Count > 0) parts.Add($"{leftovers.Count:N0} half-built from a stopped install: {Names(leftovers)}");
+            if (noChoices.Count > 0) parts.Add($"{noChoices.Count:N0} unpacked without their FOMOD choices: {Names(noChoices)}");
             return new("Mod folders", HealthLevel.Fail, string.Join("; ", parts) + ". Resume or re-run the install to fix.");
         }
         catch (Exception ex) { return new("Mod folders", HealthLevel.Warn, "Couldn't check: " + ex.Message); }

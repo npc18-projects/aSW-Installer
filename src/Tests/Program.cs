@@ -1513,6 +1513,10 @@ foreach (var sample in FindSamples())
     Directory.CreateDirectory(Path.Combine(inst, "mods", "Half.part"));
     Check("health: a leftover .part folder is named", InstallHealth.ModFoldersItem(inst, [("Good", true)]).Detail.Contains("Half.part"));
     Directory.Delete(Path.Combine(inst, "mods", "Half.part"));
+    Directory.CreateDirectory(Path.Combine(inst, "mods", "Raw", "fomod")); File.WriteAllText(Path.Combine(inst, "mods", "Raw", "fomod", "ModuleConfig.xml"), "<config/>");
+    var rawItem = InstallHealth.ModFoldersItem(inst, [("Good", true), ("Raw", true)]);
+    Check("health: a mod unpacked with its FOMOD folder still in it is flagged", rawItem is { Level: HealthLevel.Warn } && rawItem.Detail.Contains("Raw") && rawItem.Detail.Contains("FOMOD choices"), rawItem.Detail);
+    Directory.Delete(Path.Combine(inst, "mods", "Raw"), true);
     Check("health: all present is ok", InstallHealth.ModFoldersItem(inst, [("Good", true)]).Level == HealthLevel.Ok);
     try { Directory.Delete(inst, true); } catch { }
 }
