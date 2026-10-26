@@ -533,6 +533,7 @@ Check("a '/' in an add-on title doesn't nest the separator folder",
         Check("the Faction SS2 mod is optional", faction.Mods[0].IsOptional && !faction.Mods[1].IsOptional);
         Check("only for that add-on", !VortexCollectionMapper.Map(f, "other").Mods[0].IsOptional);
         Check("the shipped list names the SS2 group", AddonOptions.Load().Any(e => e.MakeOptional && e.NeedsGroups.Contains("ss2")));
+        Check("the shipped list asks for Tacti-Cool before the Combined Arms patch", AddonOptions.Load().Any(e => e.Addon == "ujsfkx" && e.Md5 == "8638e6a8c8494b62118ab6bd37dd94b3" && e.MakeOptional && e.NeedsAddons.Contains("kwbzck")) && AddonOptions.NameOf("kwbzck") == "Tacti-Cool");
     }
     finally { try { Directory.Delete(dir, true); } catch { } }
 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Combined Arms MK12 patch in the Scourge + True Damage add-on is now optional and waits for the Tacti-Cool add-on, which is where Combined Arms (its master `CombinedArmsNV.esp`) is expected to come from. Before, it installed with no master and its plugin stayed off. This source is a best guess: if Tacti-Cool doesn't contain Combined Arms, the patch just stays off as it did.
 - An install now stops at the start if Mod Organizer 2 is open in the install folder. Before, it only warned at the very end: MO2 then rewrote the mod list when it closed, and every mod and plugin the install had added came back switched off. A copy of MO2 running from another folder doesn't block it.
 - LK's Modular Beret is installed with its "Packed" option. The collection saved no FOMOD choice for it, so it was unpacked as a plain archive and its plugin never loaded (which kept `LK-ArmorPack-01-Extras-LKB.esp` off). A choice the collection does carry always wins; ours is a fallback in `src/Core/Data/fomod-choices.json`. An install that already has the plain-archive copy is redone on the next run.
 - Install health flags a mod that was unpacked as a plain archive although it ships a FOMOD installer (the collection saved no choices for it). Its plugins sit in a folder MO2 doesn't read, and plugins that need them stay off. Today that is LK's Modular Beret, and it is why `LK-ArmorPack-01-Extras-LKB.esp` stays disabled. It needs the collection to save a choice (Packed or Loose).
