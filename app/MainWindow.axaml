@@ -332,8 +332,6 @@
                                     </Grid>
                                     <StackPanel x:Name="PnlHealth" Spacing="8"/>
                                     <TextBlock x:Name="TxtHomeIniStatus" Classes="info" FontSize="12" TextWrapping="Wrap"/>
-                                    <Button x:Name="BtnScanConflicts" HorizontalAlignment="Left" Click="OnScanConflicts">Scan for file conflicts</Button>
-                                    <TextBlock x:Name="TxtConflicts" FontSize="12" TextWrapping="Wrap" Foreground="#B8BEC9" IsVisible="False"/>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Button x:Name="BtnBa2" Click="OnBa2Patch">Check BA2 archives</Button>
                                         <Button x:Name="BtnBa2Undo" Click="OnBa2Undo" IsVisible="False">Undo BA2 patch</Button>

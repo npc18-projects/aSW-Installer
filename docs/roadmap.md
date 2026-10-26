@@ -21,7 +21,7 @@ A finished install has no disabled mods and no disabled plugins, and the Install
 
 ## Next (0.6)
 
-- Done in the next build: Install health checks mod folders; Home has a file conflict scan. Still to do: reading each mod's requirements.
+- Done in the next build: Install health checks mod folders. A file conflict scan was built and taken off the Home page again: a curated list overlaps by design, MO2 already shows conflicts, and it only confused people who play the collection (the code is kept for curator tools). Still to do: reading each mod's requirements.
 - Profiles: male, female, and no-SS2. Needs the add-on curators to say which mods belong to which profile.
 - Fixes after an install, from a list shipped inside the app (`src/Core/Data/fixes.json`): an INI value, a plugin switched on, a file moved aside. Built, with an empty list. The installer never runs a program.
 

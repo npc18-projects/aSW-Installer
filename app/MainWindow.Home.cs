@@ -294,22 +294,6 @@ public partial class MainWindow
         BtnBa2Undo.IsVisible = File.Exists(Ba2Patcher.RecordPath(dir));
     }
 
-    private async void OnScanConflicts(object? sender, RoutedEventArgs e)
-    {
-        if (InstallState.GetInstallDir() is not { } dir) return;
-        BtnScanConflicts.IsEnabled = false;
-        TxtConflicts.IsVisible = true;
-        TxtConflicts.Text = "Reading every mod folder. This can take a few minutes on a big list...";
-        try
-        {
-            var r = await Task.Run(() => ConflictScan.Run(dir));
-            TxtConflicts.Text = $"{r.ConflictingFiles:N0} files in {r.EnabledMods:N0} mods are replaced by a mod with higher priority. A curated list has many by design, so this is for looking up a problem, not a fault in itself.\n\nBiggest overlaps (winner replaces loser):\n"
-                + string.Join("\n", r.Pairs.Select(p => $"{p.Winner} > {p.Loser}: {p.Files:N0} files"));
-        }
-        catch (Exception ex) { InstallLog.Warn("home", ex.Message); TxtConflicts.Text = "Couldn't scan: " + ex.Message; }
-        finally { BtnScanConflicts.IsEnabled = true; }
-    }
-
     private static void OpenFolder(string path)
     {
         try { if (Directory.Exists(path)) Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true }); }
