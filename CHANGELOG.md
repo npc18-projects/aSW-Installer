@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home: "Check BA2 archives" finds BA2s that are still version 1 and, when you press again, changes them to version 8. That is known to load a little faster and to stop endless loading screens with many BA2s. Only the version number in the file header changes; "Undo BA2 patch" puts it back.
 - The install log colours warnings amber and errors red, and has a "Problems only" box. Text can still be selected and copied.
 - Home: "Scan for file conflicts" lists which mods replace the most files of others. It's for looking up a problem; a curated list overlaps by design.
 - Endorse: each row of the Archives list has an Endorse button. It endorses that one mod when you press it, and says why if Nexus refuses (for example, the mod wasn't downloaded yet).

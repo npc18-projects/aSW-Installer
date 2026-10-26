@@ -1581,6 +1581,31 @@ foreach (var sample in FindSamples())
     try { Directory.Delete(dir, true); } catch { }
 }
 
+// ---- BA2 version patcher
+{
+    var inst = Path.Combine(Path.GetTempPath(), "asw-ba2-" + Guid.NewGuid().ToString("N")[..8]);
+    string Make(string rel, int version, bool magic = true)
+    {
+        var f = Path.Combine(inst, "mods", rel); Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+        var bytes = new List<byte>(magic ? "BTDX"u8.ToArray() : "XXXX"u8.ToArray());
+        bytes.AddRange(BitConverter.GetBytes(version)); bytes.AddRange("GNRLpayload"u8.ToArray());
+        File.WriteAllBytes(f, bytes.ToArray()); return f;
+    }
+    var v1 = Make("A/A - Main.ba2", 1); var v7 = Make("B/B - Main.ba2", 7); var v8 = Make("C/C - Main.ba2", 8); var notBa2 = Make("D/D.ba2", 1, magic: false);
+    var found = Ba2Patcher.Scan(inst);
+    Check("ba2: only real version 1 archives are found", found.Count == 1 && Path.GetFullPath(found[0]) == Path.GetFullPath(v1), string.Join(",", found));
+    var (n, ba2Failed) = Ba2Patcher.Patch(inst, found);
+    Check("ba2: patched to version 8, payload intact", n == 1 && ba2Failed.Count == 0 && Ba2Patcher.ReadVersion(v1) == 8 && File.ReadAllText(v1).EndsWith("GNRLpayload"));
+    Check("ba2: other versions and non-BA2 files untouched", Ba2Patcher.ReadVersion(v7) == 7 && Ba2Patcher.ReadVersion(v8) == 8 && Ba2Patcher.ReadVersion(notBa2) is null);
+    Check("ba2: nothing left to patch", Ba2Patcher.Scan(inst).Count == 0);
+    Check("ba2: Patch refuses a file that isn't version 1", Ba2Patcher.Patch(inst, [v7]) is { Patched: 0 } && Ba2Patcher.ReadVersion(v7) == 7);
+    Check("ba2: undo restores only what was patched", Ba2Patcher.Undo(inst) == 1 && Ba2Patcher.ReadVersion(v1) == 1 && Ba2Patcher.ReadVersion(v8) == 8 && !File.Exists(Ba2Patcher.RecordPath(inst)));
+    var locked = Make("E/E - Main.ba2", 1);
+    using (new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None))
+        Check("ba2: a locked file is reported, not an error", Ba2Patcher.Patch(inst, [locked]) is { Patched: 0, Failed.Count: 1 });
+    try { Directory.Delete(inst, true); } catch { }
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();

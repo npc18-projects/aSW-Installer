@@ -81,6 +81,7 @@ public partial class MainWindow
         var dir = InstallState.GetInstallDir();
         if (dir is null || !Mo2Launcher.IsInstalled(dir)) return;
         RefreshRail(dir);
+        BtnBa2Undo.IsVisible = File.Exists(Ba2Patcher.RecordPath(dir));
         var run = ++_homeRun;
         var display = MainDisplay();
         PnlHealth.Children.Clear();
@@ -201,6 +202,57 @@ public partial class MainWindow
     }
 
     private void OnHomeRecheck(object? sender, RoutedEventArgs e) => RefreshHome();
+
+    private List<string>? _ba2Pending;
+
+    private static bool GameOrMo2Running() =>
+        Process.GetProcesses().Any(p => p.ProcessName.StartsWith("ModOrganizer", StringComparison.OrdinalIgnoreCase) || p.ProcessName.StartsWith("Fallout4", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>First press: count the version 1 BA2s. Second press: change them to version 8 (known to load faster and avoid endless loading screens).</summary>
+    private async void OnBa2Patch(object? sender, RoutedEventArgs e)
+    {
+        if (InstallState.GetInstallDir() is not { } dir) return;
+        TxtBa2.IsVisible = true;
+        if (_installing) { TxtBa2.Text = "Wait for the current install to finish."; return; }
+        if (GameOrMo2Running()) { TxtBa2.Text = "Close Mod Organizer 2 and Fallout 4 first. The archives can't be changed while they are open."; return; }
+        BtnBa2.IsEnabled = false;
+        try
+        {
+            if (_ba2Pending is null)
+            {
+                TxtBa2.Text = "Reading the archive headers...";
+                _ba2Pending = await Task.Run(() => Ba2Patcher.Scan(dir));
+                if (_ba2Pending.Count == 0) { TxtBa2.Text = "Every BA2 archive is already version 8 or newer. Nothing to do."; _ba2Pending = null; }
+                else
+                {
+                    TxtBa2.Text = $"{_ba2Pending.Count:N0} archives are version 1. Press again to change them to version 8. Only the version number in each file's header changes, and the list is kept so Undo can put it back.";
+                    BtnBa2.Content = $"Patch {_ba2Pending.Count:N0} archives";
+                }
+            }
+            else
+            {
+                var files = _ba2Pending; _ba2Pending = null;
+                var (patched, failed) = await Task.Run(() => Ba2Patcher.Patch(dir, files));
+                TxtBa2.Text = $"{patched:N0} archives changed to version 8." + (failed.Count > 0 ? $" {failed.Count:N0} couldn't be changed (in use or read-only)." : "");
+                BtnBa2.Content = "Check BA2 archives";
+            }
+        }
+        catch (Exception ex) { InstallLog.Warn("home", ex.Message); TxtBa2.Text = "Couldn't patch: " + ex.Message; _ba2Pending = null; BtnBa2.Content = "Check BA2 archives"; }
+        finally { BtnBa2.IsEnabled = true; BtnBa2Undo.IsVisible = File.Exists(Ba2Patcher.RecordPath(dir)); }
+    }
+
+    private async void OnBa2Undo(object? sender, RoutedEventArgs e)
+    {
+        if (InstallState.GetInstallDir() is not { } dir) return;
+        if (_installing || GameOrMo2Running()) { TxtBa2.IsVisible = true; TxtBa2.Text = "Close Mod Organizer 2 and Fallout 4, and wait for any install to finish, first."; return; }
+        try
+        {
+            var n = await Task.Run(() => Ba2Patcher.Undo(dir));
+            TxtBa2.IsVisible = true; TxtBa2.Text = $"{n:N0} archives put back to version 1.";
+        }
+        catch (Exception ex) { InstallLog.Warn("home", ex.Message); TxtBa2.Text = "Couldn't undo: " + ex.Message; }
+        BtnBa2Undo.IsVisible = File.Exists(Ba2Patcher.RecordPath(dir));
+    }
 
     private async void OnScanConflicts(object? sender, RoutedEventArgs e)
     {

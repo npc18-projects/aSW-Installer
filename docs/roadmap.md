@@ -28,7 +28,7 @@ A finished install has no disabled mods and no disabled plugins, and the Install
 ## Maybe
 
 - Endorse: a button per mod is built. Endorsing the collection itself is not (no documented call).
-- BA2 archive patcher, like CM Tools. Probably better as its own tool.
+- BA2 version patcher (version 1 to 8): built as a Home button. Might still be better as its own tool later.
 - Files from outside Nexus: the md5 check that finds a file in a folder is built (`ExternalFile`). It isn't used yet, because the collection has no such files.
 
 ## Not planned
