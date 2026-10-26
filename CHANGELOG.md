@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BA2 archives are patched to version 8 at the end of every install, base list or add-on, with no button to press. Only the BA2s of the mods that run installed are looked at, and each file changed is recorded, so Home's "Undo BA2 patch" can put them back. The Home button is still there for installs made earlier.
 - Every mod the installer installs now gets a `meta.ini` with its Nexus mod id, file id and version (taken from the collection), the same file MO2 writes for mods it installs itself. MO2 then knows each mod's Nexus page, and tools that read it can tell which Nexus file a mod is. A `meta.ini` that already has the ids is left alone, and other settings in one are kept.
 - Home: "Add Nexus info to mods" does the same for mods installed earlier, from the collections the install kept. Press once to count, again to add. It asks you to close MO2 first.
 - The Combined Arms MK12 patch in the Scourge + True Damage add-on is now optional and waits for the Tacti-Cool add-on, which contains Combined Arms (the Modern Weapon Pack and Expansion Pack; its master is `CombinedArmsNV.esp`). Before, the patch installed with no master and its plugin stayed off.

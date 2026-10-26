@@ -1812,6 +1812,29 @@ foreach (var sample in FindSamples())
     finally { try { Directory.Delete(inst, true); } catch { } }
 }
 
+// ---- BA2 patching after an install only looks at the mods of that run
+{
+    var root = Path.Combine(Path.GetTempPath(), "asw-ba2run-" + Guid.NewGuid().ToString("N")[..8]);
+    try
+    {
+        string Ba2(string mod, string name, int version)
+        {
+            var f = Path.Combine(root, "mods", mod, name); Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+            var bytes = new List<byte>("BTDX"u8.ToArray()); bytes.AddRange(BitConverter.GetBytes(version)); bytes.AddRange("GNRLpayload"u8.ToArray());
+            File.WriteAllBytes(f, bytes.ToArray()); return f;
+        }
+        var mine = Ba2("This Run", "a - Main.ba2", 1); var deep = Ba2("This Run", Path.Combine("Data", "b - Textures.ba2"), 1); var already = Ba2("This Run", "c.ba2", 8);
+        var theirs = Ba2("Persons Own Mod", "own.ba2", 1);
+        var found = Ba2Patcher.ScanFolders([Path.Combine(root, "mods", "This Run"), Path.Combine(root, "mods", "Not There")]);
+        Check("ba2 after install: only version 1 archives in the run's own mod folders are found, however deep", found.Count == 2 && found.Any(f => f.EndsWith("a - Main.ba2")) && found.Any(f => f.EndsWith("b - Textures.ba2")), J(found));
+        var (n, ba2Bad) = Ba2Patcher.Patch(root, found);
+        Check("ba2 after install: they are patched and the person's own mod is left alone", n == 2 && ba2Bad.Count == 0 && Ba2Patcher.ReadVersion(mine) == 8 && Ba2Patcher.ReadVersion(deep) == 8 && Ba2Patcher.ReadVersion(theirs) == 1);
+        Check("ba2 after install: a second run finds nothing", Ba2Patcher.ScanFolders([Path.Combine(root, "mods", "This Run")]).Count == 0);
+        Check("ba2 after install: what was patched can be undone from the record", Ba2Patcher.Undo(root) == 2 && Ba2Patcher.ReadVersion(mine) == 1 && Ba2Patcher.ReadVersion(already) == 8);
+    }
+    finally { try { Directory.Delete(root, true); } catch { } }
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();

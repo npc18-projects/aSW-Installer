@@ -28,7 +28,7 @@ A finished install has no disabled mods and no disabled plugins, and the Install
 ## Maybe
 
 - Endorse: a button per mod is built. Endorsing the collection itself is not (no documented call).
-- BA2 version patcher (version 1 to 8): built as a Home button. Might still be better as its own tool later.
+- BA2 version patcher (version 1 to 8): runs at the end of every install (base list and add-ons), for that run's mods only, and is recorded so Home can undo it. The Home button covers installs made earlier.
 - Files from outside Nexus: the md5 check that finds a file in a folder is built (`ExternalFile`). It isn't used yet, because the collection has no such files.
 
 ## Not planned

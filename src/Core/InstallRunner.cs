@@ -678,6 +678,23 @@ if (numbered >= 1) dumpSignature = true;
         Mo2InstanceWriter.PointF4seAtRootMod(instanceDir, effectiveGamePath);
         try { Mo2InstanceWriter.ConfigureBethini(instanceDir, effectiveGamePath); }
         catch (Exception bex) { InstallLog.Warn("mo2", "Bethini Pie settings not updated: " + bex.Message); }
+        // BA2 archives still at version 1 are changed to version 8 (faster loading, and it avoids the endless loading screen that many BA2s can
+        // cause; the collection's Backported Archive2 Support System lets the game read them). Only this run's mods are looked at, never the
+        // person's own, and every file changed is recorded so Home can undo it. A failure here never fails the install.
+        try
+        {
+            progress?.Report(new(done, total, "ba2", "patching BA2 archives"));
+            var folders = coreMods.Select(m => ModMetaWriter.FolderFor(instanceDir, m)).Where(f => f is not null).Select(f => f!).ToList();
+            var v1 = Ba2Patcher.ScanFolders(folders, ct);
+            if (v1.Count > 0)
+            {
+                var (patched, failed) = Ba2Patcher.Patch(instanceDir, v1, ct);
+                InstallLog.Info("ba2", $"{patched} of {v1.Count} version 1 BA2 archive(s) in this run's mods patched to version 8" + (failed.Count > 0 ? $"; {failed.Count} couldn't be changed" : ""));
+            }
+            else InstallLog.Info("ba2", "no version 1 BA2 archives in this run's mods");
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception bex) { InstallLog.Warn("ba2", "BA2 patching skipped: " + bex.Message); }
         // remember what was installed from the optional side, for the Optional tab and so a later run keeps it
         AddonRegistry.RecordOptional(instanceDir, isAddon ? addonId : null,
             pickedNames.Select(n => installable.First(m => m.InstallAs == n).Nexus!.Md5 ?? ""), isAddon ? null : selectedGroups);

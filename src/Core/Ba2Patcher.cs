@@ -43,6 +43,22 @@ public static class Ba2Patcher
         return found;
     }
 
+    /// <summary>Every BA2 that is still version 1 inside the given mod folders (and no others).</summary>
+    public static List<string> ScanFolders(IEnumerable<string> modFolders, CancellationToken ct = default)
+    {
+        var found = new List<string>();
+        foreach (var folder in modFolders)
+        {
+            if (!Directory.Exists(folder)) continue;
+            foreach (var f in Directory.EnumerateFiles(folder, "*.ba2", SearchOption.AllDirectories))
+            {
+                ct.ThrowIfCancellationRequested();
+                if (ReadVersion(f) == OldVersion) found.Add(f);
+            }
+        }
+        return found;
+    }
+
     /// <summary>Patches the given files, returning how many were changed and the ones that couldn't be (locked, read-only).</summary>
     public static (int Patched, List<string> Failed) Patch(string instanceDir, IEnumerable<string> files, CancellationToken ct = default)
     {
