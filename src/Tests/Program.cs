@@ -1475,6 +1475,15 @@ foreach (var sample in FindSamples())
     try { Directory.Delete(inst, true); } catch { }
 }
 
+// ---- a new instance doesn't trigger MO2's category migration prompt
+{
+    var inst = Path.Combine(Path.GetTempPath(), "asw-scaf-" + Guid.NewGuid().ToString("N")[..8]);
+    var game = Path.Combine(inst, "game"); Directory.CreateDirectory(game);
+    Mo2InstanceWriter.Scaffold(inst, game, null);
+    Check("new ModOrganizer.ini carries the MO2 version", File.ReadAllText(Path.Combine(inst, "ModOrganizer.ini")).Contains("version=2.5.2"));
+    try { Directory.Delete(inst, true); } catch { }
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();

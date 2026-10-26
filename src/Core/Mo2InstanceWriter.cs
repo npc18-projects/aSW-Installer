@@ -38,6 +38,7 @@ public static partial class Mo2InstanceWriter
             "first_start=false\n" +
             "backup_install=false\n" +
             "game_edition=Steam\n" +
+            "version=2.5.2\n" +   // the pinned MO2 version; without it MO2 takes this for an old instance and shows its category migration prompt
             "\n" +
             "[Settings]\n" +
             "check_for_updates=false\n" +

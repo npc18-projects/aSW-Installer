@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: Mod Organizer 2 showed its Category Migration prompt the first time a new install was opened. The instance now records the MO2 version it was made for.
 - Install health checks the mod folders: a mod in the list with no folder or an empty one, and half-built `.part` or `.raw` folders left by a stopped install, are named.
 - On a hard drive the game downgrade waits until the downloads finish instead of competing with them. If downloads fail, the downgrade finishes first rather than running on in the background.
 - Hard drives are used one thread at a time. If the downloads folder, the install folder or the folder of reused archives is on a hard drive, downloads and unpacking that touch it run one at a time, whatever the thread numbers say. SSDs, network drives and drives Windows can't identify are not limited. Settings says which folders were found on a hard drive.
