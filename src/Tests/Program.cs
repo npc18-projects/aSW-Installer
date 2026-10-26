@@ -1568,6 +1568,19 @@ foreach (var sample in FindSamples())
     try { Directory.Delete(inst, true); } catch { }
 }
 
+// ---- files from outside Nexus
+{
+    var dir = Path.Combine(Path.GetTempPath(), "asw-ext-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(dir);
+    File.WriteAllText(Path.Combine(dir, "other.7z"), "not this");
+    File.WriteAllText(Path.Combine(dir, "renamed-by-browser (1).7z"), "the file");
+    var md5 = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(Encoding.UTF8.GetBytes("the file")));
+    Check("external: found by md5 whatever it is called", ExternalFile.Find(dir, new("Mod", md5.ToLowerInvariant(), 8))?.EndsWith("renamed-by-browser (1).7z") == true);
+    Check("external: wrong size or md5 is not taken", ExternalFile.Find(dir, new("Mod", md5, 99)) is null && ExternalFile.Find(dir, new("Mod", "00000000000000000000000000000000")) is null);
+    Check("external: a missing folder or empty md5 finds nothing", ExternalFile.Find(Path.Combine(dir, "nope"), new("Mod", md5)) is null && ExternalFile.Find(dir, new("Mod", "")) is null);
+    Check("external: only web addresses are opened", ExternalFile.IsSafeUrl("https://example.com/x") && !ExternalFile.IsSafeUrl("file:///C:/Windows") && !ExternalFile.IsSafeUrl("cmd.exe /c calc") && !ExternalFile.IsSafeUrl(null));
+    try { Directory.Delete(dir, true); } catch { }
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();

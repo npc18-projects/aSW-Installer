@@ -21,15 +21,15 @@ A finished install has no disabled mods and no disabled plugins, and the Install
 
 ## Next (0.6)
 
-- A "what is wrong with this install" view that extends Install health: missing masters, mod conflicts, mods whose requirements are missing.
+- Done in the next build: Install health checks mod folders; Home has a file conflict scan. Still to do: reading each mod's requirements.
 - Profiles: male, female, and no-SS2. Needs the add-on curators to say which mods belong to which profile.
-- Fixes and tools that run after an install, only from a list we ship and sign. The installer never runs a program a collection supplies.
+- Fixes after an install, from a list shipped inside the app (`src/Core/Data/fixes.json`): an INI value, a plugin switched on, a file moved aside. Built, with an empty list. The installer never runs a program.
 
 ## Maybe
 
-- Endorse mods and collections after an install, one button at a time. Nexus's rules come first.
+- Endorse: a button per mod is built. Endorsing the collection itself is not (no documented call).
 - BA2 archive patcher, like CM Tools. Probably better as its own tool.
-- Files from outside Nexus: a "put the file here" step with an md5 check, like the manual flow for free accounts. No automatic downloads from other sites.
+- Files from outside Nexus: the md5 check that finds a file in a folder is built (`ExternalFile`). It isn't used yet, because the collection has no such files.
 
 ## Not planned
 

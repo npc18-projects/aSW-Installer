@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The install log colours warnings amber and errors red, and has a "Problems only" box. Text can still be selected and copied.
+- Home: "Scan for file conflicts" lists which mods replace the most files of others. It's for looking up a problem; a curated list overlaps by design.
+- Endorse: each row of the Archives list has an Endorse button. It endorses that one mod when you press it, and says why if Nexus refuses (for example, the mod wasn't downloaded yet).
+- Install health can offer a fix from a list shipped inside the app (an INI value, a plugin switched on, or a file moved aside). Nothing runs a program, and the old file is kept as .asw-backup. The list is empty for now.
 - FO4Edit and FO4EditQuickAutoClean start with `-D:` pointing at your install's own Stock Game Data folder, so they don't find the Steam copy through the registry. Entries made earlier get it on the next run if their arguments are empty; arguments you set are kept.
 - Fixed: Mod Organizer 2 showed its Category Migration prompt the first time a new install was opened. The instance now records the MO2 version it was made for.
 - Install health checks the mod folders: a mod in the list with no folder or an empty one, and half-built `.part` or `.raw` folders left by a stopped install, are named.
