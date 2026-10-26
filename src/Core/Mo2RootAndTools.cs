@@ -311,4 +311,25 @@ public static partial class Mo2InstanceWriter
             InstallLog.Info("mo2", $"F4SE launcher points at {loader}");
         }
     }
+
+    /// <summary>
+    /// Bethini Pie keeps the folder of the INIs it edits and the game folder in its own Bethini.ini. What the collection ships
+    /// there belongs to someone else's PC (or points at My Documents, which Mod Organizer 2 doesn't use), so the changes it saves
+    /// never reach the profile's INIs. Points it at this install's profile and game folders. Everything else in the file stays.
+    /// </summary>
+    public static void ConfigureBethini(string instanceDir, string gameRoot)
+    {
+        var tools = Path.Combine(instanceDir, "Tools");
+        if (!Directory.Exists(tools)) return;
+        var exe = Directory.EnumerateFiles(tools, "Bethini.exe", SearchOption.AllDirectories).FirstOrDefault();
+        if (exe is null) return;
+        var ini = Path.Combine(Path.GetDirectoryName(exe)!, "Bethini.ini");
+        var profile = InstallHealth.ProfileDir(instanceDir).TrimEnd('\\', '/') + "\\";
+        var game = Path.GetFullPath(gameRoot).TrimEnd('\\', '/') + "\\";
+        var text = File.Exists(ini) ? File.ReadAllText(ini) : "";
+        var updated = IniEdit.SetValue(IniEdit.SetValue(text, "Directories", "sFallout 4INIPath", profile), "Directories", "sFallout 4Path", game);
+        if (updated == text) return;
+        File.WriteAllText(ini, updated);
+        InstallLog.Info("mo2", $"Bethini Pie now edits this install's INIs ({profile}) and game folder ({game})");
+    }
 }

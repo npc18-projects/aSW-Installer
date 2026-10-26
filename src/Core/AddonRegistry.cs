@@ -91,6 +91,10 @@ public static class AddonRegistry
         if (i >= 0)
         {
             if (addon.Optional.Count == 0) addon.Optional = file.Addons[i].Optional;
+            // A mod an earlier revision installed and this one dropped is still on disk and in modlist.txt. Keep it on the record so
+            // removing the add-on cleans it up, instead of leaving it behind with nothing owning it.
+            var now = addon.Mods.Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            addon.Mods.AddRange(file.Addons[i].Mods.Where(m => !now.Contains(m.Name)));
             file.Addons[i] = addon;
         }
         else file.Addons.Add(addon);

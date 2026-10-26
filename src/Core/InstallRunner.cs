@@ -623,6 +623,8 @@ if (numbered >= 1) dumpSignature = true;
         // Tools are registered last: their executables live in mod folders and the game root (F4SE), which exist only now.
         Mo2InstanceWriter.WriteCustomExecutables(instanceDir, effectiveGamePath, manifest.Tools);
         Mo2InstanceWriter.PointF4seAtRootMod(instanceDir, effectiveGamePath);
+        try { Mo2InstanceWriter.ConfigureBethini(instanceDir, effectiveGamePath); }
+        catch (Exception bex) { InstallLog.Warn("mo2", "Bethini Pie settings not updated: " + bex.Message); }
         // remember what was installed from the optional side, for the Optional tab and so a later run keeps it
         AddonRegistry.RecordOptional(instanceDir, isAddon ? addonId : null,
             pickedNames.Select(n => installable.First(m => m.InstallAs == n).Nexus!.Md5 ?? ""), isAddon ? null : selectedGroups);

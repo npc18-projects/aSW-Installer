@@ -1607,6 +1607,36 @@ foreach (var sample in FindSamples())
     try { Directory.Delete(inst, true); } catch { }
 }
 
+// ---- audit fixes: Bethini paths, dropped add-on mods, MO2 unpack marker
+{
+    var inst = Path.Combine(Path.GetTempPath(), "asw-audit-" + Guid.NewGuid().ToString("N")[..8]);
+    var tool = Path.Combine(inst, "Tools", "Bethini Pie"); Directory.CreateDirectory(tool);
+    File.WriteAllText(Path.Combine(tool, "Bethini.exe"), "x");
+    File.WriteAllLines(Path.Combine(tool, "Bethini.ini"), ["[Directories]", @"sFallout 4INIPath=C:\Users\SomeoneElse\Documents\My Games\Fallout4\", @"sFallout 4Path=C:\Games\Fallout 4\", "", "[General]", "sTheme=superhero"]);
+    var game = Path.Combine(inst, "Stock Game"); Directory.CreateDirectory(game);
+    Mo2InstanceWriter.ConfigureBethini(inst, game);
+    var bini = File.ReadAllText(Path.Combine(tool, "Bethini.ini"));
+    var profile = InstallHealth.ProfileDir(inst).TrimEnd('\\') + "\\";
+    Check("bethini: points at this install's profile and game folders", IniEdit.GetValue(bini, "Directories", "sFallout 4INIPath") == profile && IniEdit.GetValue(bini, "Directories", "sFallout 4Path") == game + "\\", bini);
+    Check("bethini: its other settings are kept", IniEdit.GetValue(bini, "General", "sTheme") == "superhero");
+    var before = File.GetLastWriteTimeUtc(Path.Combine(tool, "Bethini.ini"));
+    Mo2InstanceWriter.ConfigureBethini(inst, game);
+    Check("bethini: a second run changes nothing", File.GetLastWriteTimeUtc(Path.Combine(tool, "Bethini.ini")) == before);
+    File.Delete(Path.Combine(tool, "Bethini.ini"));
+    Mo2InstanceWriter.ConfigureBethini(inst, game);
+    Check("bethini: a missing Bethini.ini is created with the paths", IniEdit.GetValue(File.ReadAllText(Path.Combine(tool, "Bethini.ini")), "Directories", "sFallout 4INIPath") == profile);
+    var none = Path.Combine(Path.GetTempPath(), "asw-audit-none-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(none);
+    Mo2InstanceWriter.ConfigureBethini(none, none);
+    Check("bethini: nothing is created when the tool isn't installed", !Directory.Exists(Path.Combine(none, "Tools")));
+
+    var reg = Path.Combine(inst, "reg"); Directory.CreateDirectory(reg);
+    AddonRegistry.Upsert(reg, new InstalledAddon { Id = "x", Name = "X", Revision = "r1", Mods = [new() { Name = "Kept", Md5 = "1" }, new() { Name = "Dropped", Md5 = "2" }] });
+    AddonRegistry.Upsert(reg, new InstalledAddon { Id = "x", Name = "X", Revision = "r2", Mods = [new() { Name = "Kept", Md5 = "1" }, new() { Name = "New", Md5 = "3" }] });
+    var names = AddonRegistry.Load(reg).Addons.Single().Mods.Select(m => m.Name).OrderBy(n => n).ToList();
+    Check("registry: a mod an update dropped stays on the record, once", names.SequenceEqual(["Dropped", "Kept", "New"]), string.Join(",", names));
+    try { Directory.Delete(inst, true); Directory.Delete(none, true); } catch { }
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();

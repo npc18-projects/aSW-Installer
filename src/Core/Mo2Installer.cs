@@ -48,11 +48,14 @@ public static class Mo2Installer
     public static async Task EnsureAsync(string instanceDir, IProgress<InstallRunner.ProgressInfo>? progress, CancellationToken ct)
     {
         var exe = Path.Combine(instanceDir, "ModOrganizer.exe");
-        if (File.Exists(exe) && new FileInfo(exe).Length > 0)
+        // ModOrganizer.exe is unpacked early, so its presence alone doesn't mean the unpacking finished. The marker is written last.
+        var marker = Path.Combine(instanceDir, ".asw-mo2-version");
+        if (File.Exists(exe) && new FileInfo(exe).Length > 0 && File.Exists(marker) && File.ReadAllText(marker).Trim() == Mo2.Name)
         {
             InstallLog.Info("mo2", "Mod Organizer 2 already present in instance");
             return;
         }
+        if (File.Exists(exe)) InstallLog.Info("mo2", "Mod Organizer 2 is there but not marked complete: unpacking it again over the top");
 
         var archive = await EnsureArchiveAsync(Mo2, progress, ct);
         progress?.Report(new(0, 1, "mo2", "unpacking Mod Organizer 2"));
@@ -60,6 +63,7 @@ public static class Mo2Installer
 
         if (!File.Exists(exe))
             throw new InvalidOperationException($"{Mo2.Name} did not contain ModOrganizer.exe");
+        File.WriteAllText(marker, Mo2.Name);
         InstallLog.Info("mo2", $"installed {Mo2.Name} into {instanceDir}");
     }
 
