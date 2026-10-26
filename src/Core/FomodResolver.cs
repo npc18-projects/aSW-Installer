@@ -201,6 +201,30 @@ public static class FomodResolver
         }
     }
 
+    /// <summary>
+    /// The game's own files a FOMOD's "file" conditions can ask about (Fallout4.esm, DLCRobot.esm, the F4SE loader and plugins in the
+    /// game folder). Other mods are left out on purpose: they unpack in parallel, so whether one is "there" yet would change from run
+    /// to run. Names are lower case with forward slashes, relative to Data (root files by name).
+    /// </summary>
+    public static HashSet<string> GameFiles(string? gameDir)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (gameDir is null || !Directory.Exists(gameDir)) return set;
+        try
+        {
+            foreach (var f in Directory.EnumerateFiles(gameDir, "*", SearchOption.TopDirectoryOnly)) set.Add(NormDest(Path.GetFileName(f)));
+            var data = Path.Combine(gameDir, "Data");
+            if (Directory.Exists(data))
+                foreach (var f in Directory.EnumerateFiles(data, "*", SearchOption.TopDirectoryOnly)) set.Add(NormDest(Path.GetFileName(f)));
+            var plugins = Path.Combine(data, "F4SE", "Plugins");
+            if (Directory.Exists(plugins))
+                foreach (var f in Directory.EnumerateFiles(plugins, "*", SearchOption.TopDirectoryOnly)) set.Add("f4se/plugins/" + NormDest(Path.GetFileName(f)));
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return set;
+    }
+
     // ---- dependency evaluation -------------------------------------------
 
     /// <summary>Evaluates a <dependencies> operator (And/Or), recursing into
@@ -253,7 +277,9 @@ public static class FomodResolver
                 var f = (string?)dep.Attribute("file") ?? "";
                 var wantActive = ((string?)dep.Attribute("state") ?? "Active")
                     .Equals("Active", StringComparison.OrdinalIgnoreCase);
-                return installed.Contains(NormDest(f)) == wantActive;
+                var n = NormDest(f);
+                var present = installed.Contains(n) || (n.StartsWith("data/", StringComparison.Ordinal) && installed.Contains(n[5..]));   // "Data\X.esp" and "X.esp" name the same file
+                return present == wantActive;
             }
             case "flag":
             case "flagDependency":

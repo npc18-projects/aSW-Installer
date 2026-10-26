@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Fixed: Bethini Pie's changes didn't reach the profile's INIs. Its own `Bethini.ini` kept the folders from whoever made the collection. It now points at your profile and your game folder.
+- Fixed: a cancelled or crashed Mod Organizer 2 unpack could look finished, because `ModOrganizer.exe` is unpacked early. A marker file written at the end now says it is complete; an install without one is unpacked again.
+- Fixed: updating an add-on left a mod the new revision dropped installed with nothing owning it. It stays on the add-on's record, so removing the add-on cleans it up.
+- Fixed: a mod folder that failed the collection's hash check was deleted and unpacked again, losing anything you had changed in it. It is now moved to `.asw\replaced` first (the newest copy of each mod is kept).
+- Fixed: downgrading your own Steam install in place now keeps the next-gen files as `.asw-orig` next to the new ones. The private Stock Game copy isn't backed up.
+- Fixed: a FOMOD condition on a game file (such as Fallout4.esm) or the game's version was never checked. Conditions on the game's own files and version are now evaluated. Conditions on other mods are left as they were, because mods unpack in parallel and the answer would change from run to run.
 - Home: "Check BA2 archives" finds BA2s that are still version 1 and, when you press again, changes them to version 8. That is known to load a little faster and to stop endless loading screens with many BA2s. Only the version number in the file header changes; "Undo BA2 patch" puts it back. The collection includes the Backported Archive2 Support System (BASS) plugin, which is what lets the game read version 8. Only normal general and texture archives are touched.
 - The install log colours warnings amber and errors red, and has a "Problems only" box. Text can still be selected and copied.
 - Home: "Scan for file conflicts" lists which mods replace the most files of others. It's for looking up a problem; a curated list overlaps by design.

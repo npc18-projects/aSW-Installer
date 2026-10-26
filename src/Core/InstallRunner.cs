@@ -601,7 +601,7 @@ if (numbered >= 1) dumpSignature = true;
             if (rootFolderMods.Contains(mod.InstallAs))
                 (exSec, exBytes) = Mo2InstanceWriter.MaterializeRootMod(instanceDir, mod.InstallAs, archivePath);
             else if (isFomod)
-                (exSec, exBytes) = Mo2InstanceWriter.MaterializeFomod(instanceDir, mod.InstallAs, archivePath, mod.ChoicesJson!);
+                (exSec, exBytes) = Mo2InstanceWriter.MaterializeFomod(instanceDir, mod.InstallAs, archivePath, mod.ChoicesJson!, effectiveGamePath);
             else
                 (exSec, exBytes) = Mo2InstanceWriter.Materialize(instanceDir, mod.InstallAs, archivePath);
             var exSpeed = exBytes / 1_000_000.0 / Math.Max(exSec, 0.001);

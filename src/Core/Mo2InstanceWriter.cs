@@ -609,7 +609,7 @@ public static partial class Mo2InstanceWriter
     /// cannot be resolved, so a run never fails over an odd installer.
     /// </summary>
     public static (double sec, long bytes) MaterializeFomod(string instanceDir, string installAs,
-        string archivePath, string choicesJson)
+        string archivePath, string choicesJson, string? gameDir = null)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         installAs = SafeName(installAs, "installAs");
@@ -622,7 +622,10 @@ public static partial class Mo2InstanceWriter
         {
             // Resolve INSIDE the try: a malformed ModuleConfig or a missing 7z
             // must fall back to a whole-archive dump, never abort the run.
-            plan = FomodResolver.Resolve(archivePath, choicesJson);
+            // "file" conditions look at the game's own files; "game" conditions at the exe's version.
+            var exe = gameDir is null ? null : Path.Combine(gameDir, "Fallout4.exe");
+            plan = FomodResolver.Resolve(archivePath, choicesJson, FomodResolver.GameFiles(gameDir),
+                exe is not null && File.Exists(exe) ? GameDowngrader.VersionOf(exe) : null);
         }
         catch (Exception rex)
         {

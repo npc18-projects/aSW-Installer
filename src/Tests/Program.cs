@@ -1461,6 +1461,24 @@ foreach (var sample in FindSamples())
             Check("FOMOD: the chosen files are in the mod folder", File.Exists(Path.Combine(mod, "a.txt")) && File.Exists(Path.Combine(mod, "Meshes", "x.nif")));
             Check("FOMOD: the finished folder replaces the old one and no .part is left", !File.Exists(Path.Combine(mod, "stale.txt")) && !Directory.Exists(mod + ".part"));
             Check("FOMOD: a destination with '..' wrote nothing outside the mod folder", !Directory.Exists(Path.Combine(inst, "escaped")) && !Directory.Exists(Path.Combine(root, "escaped")) && !File.Exists(Path.Combine(mod, "pwn.txt")) && !Directory.GetFiles(root, "pwn.txt", SearchOption.AllDirectories).Any(f => !f.Contains(Path.Combine("src", "Evil"))));
+
+            // a "file" condition on a game file: only true when the game folder is given and has it
+            var src2 = Path.Combine(root, "src2"); Directory.CreateDirectory(Path.Combine(src2, "fomod"));
+            File.WriteAllText(Path.Combine(src2, "yes.txt"), "y"); File.WriteAllText(Path.Combine(src2, "no.txt"), "n");
+            File.WriteAllText(Path.Combine(src2, "fomod", "ModuleConfig.xml"),
+                "<config><moduleName>C</moduleName><requiredInstallFiles><file source=\"yes.txt\" destination=\"base.txt\"/></requiredInstallFiles>"
+                + "<conditionalFileInstalls><patterns>"
+                + "<pattern><dependencies operator=\"And\"><fileDependency file=\"Fallout4.esm\" state=\"Active\"/></dependencies><files><file source=\"yes.txt\" destination=\"with-master.txt\"/></files></pattern>"
+                + "<pattern><dependencies operator=\"And\"><fileDependency file=\"Fallout4.esm\" state=\"Missing\"/></dependencies><files><file source=\"no.txt\" destination=\"without-master.txt\"/></files></pattern>"
+                + "</patterns></conditionalFileInstalls></config>");
+            var zip2 = Path.Combine(root, "cond.zip"); ZipFile.CreateFromDirectory(src2, zip2);
+            var game = Path.Combine(root, "game"); Directory.CreateDirectory(Path.Combine(game, "Data")); File.WriteAllText(Path.Combine(game, "Data", "Fallout4.esm"), "m");
+            Mo2InstanceWriter.MaterializeFomod(inst, "C", zip2, "{\"options\":[]}", game);
+            var cmod = Path.Combine(inst, "mods", "C");
+            Check("FOMOD: a file condition on a game file is true when the game has it", File.Exists(Path.Combine(cmod, "with-master.txt")) && !File.Exists(Path.Combine(cmod, "without-master.txt")));
+            var bare = Path.Combine(root, "bare"); Directory.CreateDirectory(Path.Combine(bare, "Data"));
+            Mo2InstanceWriter.MaterializeFomod(inst, "C", zip2, "{\"options\":[]}", bare);
+            Check("FOMOD: and false when the game folder lacks it", !File.Exists(Path.Combine(cmod, "with-master.txt")) && File.Exists(Path.Combine(cmod, "without-master.txt")));
         }
         finally { try { Directory.Delete(root, true); } catch { } }
     }
