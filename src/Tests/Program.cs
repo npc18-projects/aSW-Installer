@@ -1460,6 +1460,21 @@ foreach (var sample in FindSamples())
     Console.WriteLine($"INFO  system drive {windowsDrive}: {(DriveKind.IsRotational(windowsDrive) is { } r ? (r ? "hard drive" : "SSD") : "unknown")}");
 }
 
+// ---- install health: mod folders
+{
+    var inst = Path.Combine(Path.GetTempPath(), "asw-health-" + Guid.NewGuid().ToString("N")[..8]);
+    Directory.CreateDirectory(Path.Combine(inst, "mods", "Good")); File.WriteAllText(Path.Combine(inst, "mods", "Good", "a.esp"), "x");
+    Directory.CreateDirectory(Path.Combine(inst, "mods", "Empty"));
+    var list = new List<(string, bool)> { ("Good", true), ("Empty", true), ("Gone", true) };
+    var r = InstallHealth.ModFoldersItem(inst, list);
+    Check("health: missing and empty mod folders fail", r.Level == HealthLevel.Fail && r.Detail.Contains("Gone") && r.Detail.Contains("Empty"), r.Detail);
+    Directory.CreateDirectory(Path.Combine(inst, "mods", "Half.part"));
+    Check("health: a leftover .part folder is named", InstallHealth.ModFoldersItem(inst, [("Good", true)]).Detail.Contains("Half.part"));
+    Directory.Delete(Path.Combine(inst, "mods", "Half.part"));
+    Check("health: all present is ok", InstallHealth.ModFoldersItem(inst, [("Good", true)]).Level == HealthLevel.Ok);
+    try { Directory.Delete(inst, true); } catch { }
+}
+
 // ---- the update settings that ship in the exe
 {
     var shipped = UpdateConfig.Load();

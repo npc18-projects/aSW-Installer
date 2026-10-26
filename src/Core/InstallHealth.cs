@@ -101,6 +101,8 @@ public static class InstallHealth
             : offMods.Count == 0 ? new("Mods", HealthLevel.Ok, $"All {mods.Count:N0} are enabled.")
             : new("Mods", HealthLevel.Fail, $"{offMods.Count:N0} disabled: {Names(offMods)}"));
 
+        items.Add(ModFoldersItem(instanceDir, mods));
+
         var plugins = ReadPlugins(instanceDir);
         var offPlugins = plugins.Where(p => !p.Enabled).Select(p => p.Name).ToList();
         items.Add(plugins.Count == 0 ? new("Plugins", HealthLevel.Fail, "No plugin list found.")
@@ -116,6 +118,28 @@ public static class InstallHealth
         items.Add(f4se is null ? new("F4SE", HealthLevel.Fail, "Not in Mod Organizer 2's program list.")
             : new("F4SE", HealthLevel.Ok, $"Ready as \"{f4se}\"."));
         return items;
+    }
+
+    /// <summary>Every mod in the list has a folder with files in it, and no half-built folder from a stopped install is left.</summary>
+    public static HealthItem ModFoldersItem(string instanceDir, List<(string Name, bool Enabled)> mods)
+    {
+        var modsDir = Path.Combine(instanceDir, "mods");
+        if (mods.Count == 0 || !Directory.Exists(modsDir)) return new("Mod folders", HealthLevel.Ok, "Nothing to check.");
+        try
+        {
+            var gone = mods.Where(m => !Directory.Exists(Path.Combine(modsDir, m.Name))).Select(m => m.Name).ToList();
+            var empty = mods.Where(m => Directory.Exists(Path.Combine(modsDir, m.Name))
+                && !Directory.EnumerateFileSystemEntries(Path.Combine(modsDir, m.Name)).Any()).Select(m => m.Name).ToList();
+            var leftovers = Directory.EnumerateDirectories(modsDir, "*.part").Concat(Directory.EnumerateDirectories(modsDir, "*.raw"))
+                .Select(Path.GetFileName).Where(n => n is not null).Select(n => n!).ToList();
+            if (gone.Count + empty.Count + leftovers.Count == 0) return new("Mod folders", HealthLevel.Ok, "Every mod has its files.");
+            var parts = new List<string>();
+            if (gone.Count > 0) parts.Add($"{gone.Count:N0} in the list have no folder: {Names(gone)}");
+            if (empty.Count > 0) parts.Add($"{empty.Count:N0} are empty: {Names(empty)}");
+            if (leftovers.Count > 0) parts.Add($"{leftovers.Count:N0} half-built from a stopped install: {Names(leftovers)}");
+            return new("Mod folders", HealthLevel.Fail, string.Join("; ", parts) + ". Resume or re-run the install to fix.");
+        }
+        catch (Exception ex) { return new("Mod folders", HealthLevel.Warn, "Couldn't check: " + ex.Message); }
     }
 
     private static string Names(List<string> names) =>

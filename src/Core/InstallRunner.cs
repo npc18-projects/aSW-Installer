@@ -218,6 +218,9 @@ public sealed class InstallRunner
         var total = ordered.Count();
         int done = 0;
         Task? downgradeTask = null;
+        // On a hard drive the patch (thousands of file writes) would fight the downloads for the head: wait until they are done.
+        var downgradeAfterDownloads = needsDowngrade && DriveKind.IsRotational(effectiveGamePath) == true;
+        if (downgradeAfterDownloads) InstallLog.Info("game", "the game folder is on a hard drive: the downgrade waits until downloads finish");
         var toolsDone = Mo2InstanceWriter.InstalledTools(instanceDir);
         var archiveByInstall = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var failures = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -386,7 +389,7 @@ public sealed class InstallRunner
 
             // Kick off the downgrade as soon as its archive is verified, then
             // keep downloading — patching.bat is local work, downloads are network.
-            if (downgrader is { } dg && ReferenceEquals(mod, dg) && needsDowngrade)
+            if (downgrader is { } dg && ReferenceEquals(mod, dg) && needsDowngrade && !downgradeAfterDownloads)
             {
                 var dgArchive = archivePath;
                 var dgGame = effectiveGamePath;
@@ -407,6 +410,8 @@ public sealed class InstallRunner
 
         if (!failures.IsEmpty)
         {
+            // Don't leave the downgrade patching the game folder in the background while the run reports a failure.
+            if (downgradeTask is not null) { try { await downgradeTask; } catch (Exception ex) { InstallLog.Error("game", ex.Message); } }
             InstallLog.Error("download", $"{failures.Count} download(s) failed — install stopped before extraction. Failed: {string.Join("; ", failures.Keys)}");
             progress?.Report(new(Volatile.Read(ref done), total, "download", $"{failures.Count} downloads failed"));
             throw new DownloadIncompleteException(new Dictionary<string, string>(failures));
