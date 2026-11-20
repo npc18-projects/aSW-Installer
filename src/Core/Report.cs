@@ -6,7 +6,7 @@ namespace AStoryWealth.Core;
 
 /// <summary>What the report says about this run of the app. Anything the app doesn't know is left null.</summary>
 public sealed record ReportContext(string AppVersion, string? InstallDir, string? GameDir, string? DownloadsDir,
-    bool? StockGame, bool? Premium, bool ResumePending, string? Secret = null, string? AccountName = null, IReadOnlyList<string>? MoreSecrets = null);
+    bool? StockGame, bool? Premium, bool ResumePending, string? Secret = null, string? AccountName = null, IReadOnlyList<string>? MoreSecrets = null, string? GameStore = null);
 
 /// <summary>
 /// One zip a tester can send when something goes wrong: the latest install logs, the mod and plugin lists, the add-on
@@ -105,6 +105,7 @@ public static class ReportBuilder
         L($"Game folder:      {c.GameDir ?? "not found"}");
         L($"Downloads folder: {c.DownloadsDir ?? "default"}");
         L($"Game mode:        {(c.StockGame is null ? "unknown" : c.StockGame == true ? "separate copy" : "existing install")}");
+        L($"Game store:       {c.GameStore ?? "unknown"}");
         L($"Unfinished install waiting to resume: {(c.ResumePending ? "yes" : "no")}");
         foreach (var (label, path) in new[] { ("install", c.InstallDir), ("downloads", c.DownloadsDir) })
         {

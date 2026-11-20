@@ -1842,6 +1842,51 @@ foreach (var sample in FindSamples())
     Check("the shipped update settings name a repository and a valid P-256 public key", shipped.Enabled && shipped.Repo == "npc18-projects/aSW-Installer" && KeyParses(), shipped.Repo);
 }
 
+// ---- game stores: detection and classification run on fake folders and registry values
+{
+    var steamG = @"C:\Steam\steamapps\common\Fallout 4";
+    var libG = @"E:\Games\SteamLibrary\steamapps\common\Fallout 4";
+    var gogG = @"C:\GOG Games\Fallout 4 GOTY";
+    var gogReg = @"SOFTWARE\WOW6432Node\GOG.com\Games\1998527297";
+    FakeGameEnv Env(string? steam, string[] files, Dictionary<string, string>? reg = null, string[]? vdf = null)
+        => new(steam, files, reg ?? [], vdf ?? [], f => f.EndsWith("Fallout4.exe") ? "1.10.163.0" : null);
+
+    var f1 = GameLocator.FindAll(Env(@"C:/Steam", [steamG + @"\Fallout4.exe"]));
+    Check("store: a Steam install is found and named", f1.Count == 1 && f1[0].Store == GameStore.Steam && f1[0].Path == steamG && f1[0].Version == "1.10.163.0", string.Join(";", f1.Select(f => f.Label)));
+
+    var f2 = GameLocator.FindAll(Env(@"C:/Steam", [libG + @"\Fallout4.exe"], vdf: ["\t\t\"path\"\t\t\"E:\\\\Games\\\\SteamLibrary\""]));
+    Check("store: a second Steam library is read from libraryfolders.vdf", f2.Count == 1 && f2[0].Path == libG, string.Join(";", f2.Select(f => f.Path)));
+
+    var f3 = GameLocator.FindAll(Env(null, [gogG + @"\Fallout4.exe"], new() { [gogReg + "|path"] = gogG }));
+    Check("store: a GOG install is found through its registry entry", f3.Count == 1 && f3[0].Store == GameStore.Gog && f3[0].Path == gogG);
+
+    var f4 = GameLocator.FindAll(Env(@"C:/Steam", [steamG + @"\Fallout4.exe", gogG + @"\Fallout4.exe"], new() { [gogReg + "|path"] = gogG + @"\" }));
+    Check("store: both stores are listed, Steam first, and Steam is the default", f4.Count == 2 && f4[0].Store == GameStore.Steam && f4[1].Store == GameStore.Gog && GameLocator.Default(f4)!.Store == GameStore.Steam);
+
+    Check("store: a registry entry whose folder has no Fallout4.exe is ignored", GameLocator.FindAll(Env(@"C:/Steam", [], new() { [gogReg + "|path"] = gogG })).Count == 0);
+    Check("store: one folder reported by two sources is listed once", GameLocator.FindAll(Env(@"C:/Steam", [steamG + @"\Fallout4.exe"], new() { [gogReg + "|path"] = steamG })).Count == 1);
+    Check("store: nothing installed gives an empty list and no default", GameLocator.FindAll(Env(null, [])) is { Count: 0 } && GameLocator.Default([]) is null);
+
+    GameInstall Cls(string path, params string[] files) => GameLocator.Classify(Env(null, files), path);
+    Check("store: a steamapps folder is Steam", Cls(steamG, steamG + @"\Fallout4.exe").Store == GameStore.Steam);
+    Check("store: steam_api64.dll marks Steam outside a Steam library", Cls(@"D:\FO4", @"D:\FO4\Fallout4.exe", @"D:\FO4\steam_api64.dll").Store == GameStore.Steam);
+    Check("store: a goggame info file marks GOG", Cls(@"D:\FO4", @"D:\FO4\Fallout4.exe", @"D:\FO4\goggame-1998527297.info").Store == GameStore.Gog);
+    Check("store: the GOG marker wins over a stray Steam DLL", Cls(@"D:\FO4", @"D:\FO4\Fallout4.exe", @"D:\FO4\goggame-1998527297.info", @"D:\FO4\steam_api64.dll").Store == GameStore.Gog);
+    Check("store: an unmarked folder is Unknown", Cls(@"D:\FO4", @"D:\FO4\Fallout4.exe").Store == GameStore.Unknown);
+
+    Check("store: Steam keeps today's MO2 edition and root file list", GameStoreInfo.Mo2GameEdition(GameStore.Steam) == "Steam" && GameStoreInfo.RootFiles(GameStore.Steam).Contains("steam_api64.dll") && GameStoreInfo.RootFiles(GameStore.Steam).Contains("Fallout4.exe"));
+    Check("store: every store has an edition and a root list", Enum.GetValues<GameStore>().All(s => GameStoreInfo.Mo2GameEdition(s).Length > 0 && GameStoreInfo.RootFiles(s).Count > 0));
+
+    var inst = Path.Combine(Path.GetTempPath(), "asw-store-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        Mo2InstanceWriter.Scaffold(inst, @"C:\Game", null, GameStore.Gog);
+        var gogIni = File.ReadAllText(Path.Combine(inst, "ModOrganizer.ini"));
+        Check("store: a GOG instance is written with the edition from the table", gogIni.Contains("game_edition=" + GameStoreInfo.Mo2GameEdition(GameStore.Gog) + "\n"));
+    }
+    finally { try { Directory.Delete(inst, true); } catch { } }
+}
+
 Console.WriteLine(failed == 0 ? "\nall passed" : $"\n{failed} FAILED");
 return failed == 0 ? 0 : 1;
 
@@ -1866,4 +1911,15 @@ sealed class MemStore(string? initial) : INexusTokenStore
     public string? Load() => Json;
     public void Save(string json) => Json = json;
     public void Delete() => Json = null;
+}
+
+sealed class FakeGameEnv(string? steam, string[] files, Dictionary<string, string> registry, string[] vdfLines, Func<string, string?> version) : IGameEnvironment
+{
+    private readonly HashSet<string> _files = new(files.Concat(files.Select(f => Path.GetDirectoryName(f)!)), StringComparer.OrdinalIgnoreCase);
+    public string? SteamPath() => steam;
+    public string? LocalMachineValue(string subKey, string name) => registry.TryGetValue(subKey + "|" + name, out var v) ? v : null;
+    public bool FileExists(string path) => _files.Contains(path) || path.EndsWith("libraryfolders.vdf", StringComparison.OrdinalIgnoreCase) && vdfLines.Length > 0;
+    public bool DirectoryExists(string path) => _files.Contains(path);
+    public string[] ReadAllLines(string path) => vdfLines;
+    public string? FileVersion(string path) => version(path);
 }

@@ -17,7 +17,7 @@ namespace AStoryWealth.Core;
 /// </summary>
 public static partial class Mo2InstanceWriter
 {
-    public static void Scaffold(string instanceDir, string gamePath, string? downloadsDir = null)
+    public static void Scaffold(string instanceDir, string gamePath, string? downloadsDir = null, GameStore store = GameStore.Steam)
     {
         Directory.CreateDirectory(instanceDir);
         Directory.CreateDirectory(Path.Combine(instanceDir, "mods"));
@@ -37,7 +37,7 @@ public static partial class Mo2InstanceWriter
             $"gamePath=@ByteArray({game.Replace("/", "\\\\")})\n" +
             "first_start=false\n" +
             "backup_install=false\n" +
-            "game_edition=Steam\n" +
+            $"game_edition={GameStoreInfo.Mo2GameEdition(store)}\n" +
             "version=2.5.2\n" +   // the pinned MO2 version; without it MO2 takes this for an old instance and shows its category migration prompt
             "\n" +
             "[Settings]\n" +

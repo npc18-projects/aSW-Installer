@@ -301,42 +301,53 @@ public partial class MainWindow
 
     private string? _installedDir;
 
-    /// <summary>Finds the local Fallout 4 Steam install (registry Steam path, then default). Empty string if not found.</summary>
-    private static string FindFallout4Path()
+    private List<GameInstall> _gameInstalls = [];
+
+    /// <summary>Finds the local Fallout 4 installs (Steam, GOG, Bethesda launcher) and returns the default one's folder. Empty string if none.</summary>
+    private string FindFallout4Path()
     {
-        try
+        _gameInstalls = GameLocator.FindAll(new WindowsGameEnvironment());
+        foreach (var g in _gameInstalls) InstallLog.Info("game", $"found Fallout 4: {g.Label} ({g.Reason})");
+        return GameLocator.Default(_gameInstalls)?.Path ?? "";
+    }
+
+    private bool _gamePickerBusy;
+
+    /// <summary>Shows which store the folder in the game box came from, and a drop-down when more than one install was found.</summary>
+    private void InitGameStorePicker()
+    {
+        CmbGameInstall.ItemsSource = _gameInstalls.Select(g => g.Label).ToList();
+        CmbGameInstall.IsVisible = _gameInstalls.Count > 1;
+        CmbGameInstall.SelectedIndex = _gameInstalls.FindIndex(g => string.Equals(g.Path, TxtGameDir.Text, StringComparison.OrdinalIgnoreCase));
+        CmbGameInstall.SelectionChanged += (_, _) =>
         {
-            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
-            if (key?.GetValue("SteamPath") is string steamPath)
-            {
-                var guess = Path.GetFullPath(Path.Combine(steamPath.Replace('/', '\\'), "steamapps", "common", "Fallout 4"));
-                if (File.Exists(Path.Combine(guess, "Fallout4.exe"))) return guess;
-                // other libraries
-                var vdf = Path.Combine(guess, "..", "..", "libraryfolders.vdf");
-                if (File.Exists(vdf))
-                {
-                    foreach (var line in File.ReadAllLines(vdf))
-                        if (line.Contains("\"path\"") && line.Contains('"'))
-                        {
-                            var lib = line.Split('"')[^2].Replace("\\\\", "\\");
-                            var f4 = Path.Combine(lib, "steamapps", "common", "Fallout 4");
-                            if (File.Exists(Path.Combine(f4, "Fallout4.exe"))) return f4;
-                        }
-                }
-            }
-        }
-        catch (Exception ex) { InstallLog.Warn("game", $"steam discovery failed: {ex.Message}"); }
-        // Bethesda launcher and GOG leave their install path in the registry
-        foreach (var (sub, name) in new[] { (@"SOFTWARE\WOW6432Node\Bethesda Softworks\Fallout4", "Installed Path"), (@"SOFTWARE\WOW6432Node\GOG.com\Games\1998527297", "path") })
+            if (_gamePickerBusy || CmbGameInstall.SelectedIndex < 0) return;
+            _gamePickerBusy = true;
+            TxtGameDir.Text = _gameInstalls[CmbGameInstall.SelectedIndex].Path;
+            _gamePickerBusy = false;
+        };
+        TxtGameDir.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) UpdateGameStoreText(); };
+        UpdateGameStoreText();
+    }
+
+    private void UpdateGameStoreText()
+    {
+        var typed = (TxtGameDir.Text ?? "").Trim();
+        if (typed.Length == 0 || !File.Exists(Path.Combine(typed, "Fallout4.exe")))
         {
-            try
-            {
-                using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(sub);
-                if (k?.GetValue(name) is string p && File.Exists(Path.Combine(p, "Fallout4.exe"))) return p.TrimEnd('\\');
-            }
-            catch { /* not installed that way */ }
+            TxtGameStore.Text = typed.Length == 0 ? "No Fallout 4 found yet." : "No Fallout4.exe in that folder.";
+            return;
         }
-        return "";
+        var g = GameLocator.Classify(new WindowsGameEnvironment(), typed);
+        TxtGameStore.Text = g.Store == GameStore.Unknown
+            ? $"Game version {g.Version ?? "unknown"}. The store couldn't be told from the folder."
+            : $"{GameStoreInfo.DisplayName(g.Store)} install, game version {g.Version ?? "unknown"}.";
+        if (!_gamePickerBusy)
+        {
+            _gamePickerBusy = true;
+            CmbGameInstall.SelectedIndex = _gameInstalls.FindIndex(x => string.Equals(x.Path, typed, StringComparison.OrdinalIgnoreCase));
+            _gamePickerBusy = false;
+        }
     }
 
     /// <summary>The game folder from the Setup box if it holds Fallout4.exe, else whatever auto-detection finds.</summary>

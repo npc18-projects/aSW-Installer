@@ -42,6 +42,7 @@ public partial class MainWindow : Window
         TxtVersion.Text = string.IsNullOrEmpty(version) ? "Installer" : $"Installer  v{version}";
         TxtWatchDir.Text = ManualDownloader.DefaultWatchDir();
         TxtGameDir.Text = FindFallout4Path();
+        InitGameStorePicker();
         var threads = InstallState.GetThreads();
         NudDownloadThreads.Value = threads.Download;
         NudExtractThreads.Value = threads.Extract;

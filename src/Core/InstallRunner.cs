@@ -121,11 +121,14 @@ public sealed class InstallRunner
             ? $"game mode: separate stock copy (source {gamePath})"
             : $"game mode: attached install ({gamePath})");
         var effectiveGamePath = gamePath;
+        var gameInstall = GameLocator.Classify(new WindowsGameEnvironment(), gamePath);
+        var gameStore = gameInstall.Store;
+        InstallLog.Info("game", $"game store: {GameStoreInfo.DisplayName(gameStore)} ({gameInstall.Reason})");
         if (stockGame)
         {
             if (!Directory.Exists(gamePath))
                 throw new DirectoryNotFoundException(
-                    "Couldn't find Fallout 4. Install it through Steam once, then the installer can copy it.");
+                    "Couldn't find Fallout 4. Install it through Steam or GOG once, then the installer can copy it.");
             effectiveGamePath = Path.Combine(instanceDir, "Stock Game");
             var stockExe = Path.Combine(effectiveGamePath, "Fallout4.exe");
             var stockData = Path.Combine(effectiveGamePath, "Data", "Fallout4.esm");
@@ -137,10 +140,10 @@ public sealed class InstallRunner
                 // exe or Data master) — a broken copy would poison the install.
                 InstallLog.Warn("game", "incomplete stock game copy found — recopying");
                 DeleteTree(effectiveGamePath);
-                CopyGame(gamePath, effectiveGamePath, progress, ct);
+                CopyGame(gamePath, effectiveGamePath, progress, ct, gameStore);
             }
             else
-                CopyGame(gamePath, effectiveGamePath, progress, ct);
+                CopyGame(gamePath, effectiveGamePath, progress, ct, gameStore);
             // NOTE: GamePath in the checkpoint stays the SOURCE (Steam) path —
             // never overwritten with the Stock Game destination, or a later
             // resume would recopy Stock Game onto itself.
@@ -175,7 +178,7 @@ public sealed class InstallRunner
         }
         if (plan.HasErrors) throw new InvalidOperationException("The mod list failed its checks. See the log.");
 
-        Mo2InstanceWriter.Scaffold(instanceDir, effectiveGamePath, downloadsDir);
+        Mo2InstanceWriter.Scaffold(instanceDir, effectiveGamePath, downloadsDir, gameStore);
         Mo2InstanceWriter.EnsureProfileFiles(instanceDir, effectiveGamePath, gameResolution);
 
         // Classification (from collection.json details.type):
@@ -207,7 +210,7 @@ public sealed class InstallRunner
             var where = stockGame ? "Stock Game copy" : "REAL game install (in place)";
             InstallLog.Warn("game", $"next-gen game detected — Downgrader will patch the {where}");
             if (!stockGame)
-                InstallLog.Warn("game", "downgrading in place: your Steam copy of Fallout 4 will be modified to 1.10.163");
+                InstallLog.Warn("game", $"downgrading in place: your {GameStoreInfo.DisplayName(gameStore)} copy of Fallout 4 will be modified to 1.10.163");
         }
         if (downgrader is not null && stockGame && !needsDowngrade)
             InstallLog.Info("game", "game already 1.10.163 — Downgrader will be skipped");
@@ -828,15 +831,7 @@ if (numbered >= 1) dumpSignature = true;
     // Exact root files from the Steam depots (steamdb.info depots 377161/377162/377163,
     // Fallout 4 app 377160). Anything else at the game root is mod residue and must
     // never reach the Stock Game folder.
-    private static readonly string[] RootInclude =
-    [
-        "Fallout4.exe", "Fallout4Launcher.exe", "bink2w64.dll", "steam_api64.dll",
-        "msvcp110.dll", "msvcr110.dll", "cudart64_75.dll", "nvToolsExt64_1.dll",
-        "flexExtRelease_x64.dll", "flexRelease_x64.dll", "GFSDK_GodraysLib.x64.dll",
-        "GFSDK_SSAO_D3D11.win64.dll", "Fallout4.ccc", "Fallout4IDs.ccc",
-        "Fallout4_Default.ini", "High.ini", "Low.ini", "Medium.ini", "Ultra.ini",
-        "nvdebris.txt",
-    ];
+    // The list lives in GameStoreInfo.RootFiles (per store; every store uses the Steam list for now).
 
     // Data: vanilla names only — base archives ("Fallout4 - X.ba2", Fallout4.esm/.cdx/csg),
     // DLC archives (DLCrobot/DLCCoast/DLCPitt/DLCNukaWorld/DLCworkshopNN, English depots
@@ -852,12 +847,22 @@ if (numbered >= 1) dumpSignature = true;
     private static bool DataAllowed(string name) =>
         DataInclude.Any(rx => rx.IsMatch(Path.GetFileName(name)));
 
-    private static void CopyGame(string srcDir, string destDir, IProgress<ProgressInfo>? progress, CancellationToken ct)
+    private static void CopyGame(string srcDir, string destDir, IProgress<ProgressInfo>? progress, CancellationToken ct, GameStore store = GameStore.Steam)
     {
         var files = new List<string>();
+        var rootInclude = GameStoreInfo.RootFiles(store);
+        var leftOut = new List<string>();
         foreach (var f in Directory.EnumerateFiles(srcDir, "*", SearchOption.TopDirectoryOnly))
-            if (RootInclude.Contains(Path.GetFileName(f), StringComparer.OrdinalIgnoreCase))
-                files.Add(f);
+        {
+            var name = Path.GetFileName(f);
+            if (rootInclude.Contains(name, StringComparer.OrdinalIgnoreCase)) files.Add(f);
+            else if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                leftOut.Add(name);
+        }
+        // Not an error: mod residue (ENB, xSE) lands here too. But on a store that hasn't been run before, this line is
+        // how a missing engine file shows up.
+        if (leftOut.Count > 0)
+            InstallLog.Info("game", $"stock game copy ({GameStoreInfo.DisplayName(store)}): left out {leftOut.Count} root exe/dll file(s) not on the vanilla list: {string.Join(", ", leftOut.Take(20))}");
         var dataDir = Path.Combine(srcDir, "Data");
         if (Directory.Exists(dataDir))
         {

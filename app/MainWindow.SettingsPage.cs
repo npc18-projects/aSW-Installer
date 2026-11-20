@@ -35,7 +35,8 @@ public partial class MainWindow
         var path = file.Path.LocalPath;
         var ctx = new ReportContext(_version, InstallState.GetInstallDir(), GameDir() is { Length: > 0 } g ? g : null,
             string.IsNullOrWhiteSpace(TxtDownloadsDir.Text) ? null : TxtDownloadsDir.Text.Trim(),
-            RbStockGame.IsChecked, _signedIn ? _authPremium : null, InstallState.GetResume() is not null, null, _nexusName, _cred?.Secrets.ToList());
+            RbStockGame.IsChecked, _signedIn ? _authPremium : null, InstallState.GetResume() is not null, null, _nexusName, _cred?.Secrets.ToList(),
+            GameStore: GameDir() is { Length: > 0 } gd ? GameStoreInfo.DisplayName(GameLocator.Classify(new WindowsGameEnvironment(), gd).Store) : null);
         try
         {
             await Task.Run(() => ReportBuilder.Build(path, ctx));

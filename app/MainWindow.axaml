@@ -573,13 +573,15 @@
                                          Content="Use my existing game install"/>
                             <RadioButton x:Name="RbStockGame" Classes="opt" GroupName="game"
                                          Content="Make a separate copy of the game"/>
-                            <TextBlock Classes="sub" Margin="0,6,0,0">Your Fallout 4 folder. Steam is found automatically; browse for anything else.</TextBlock>
+                            <TextBlock Classes="sub" Margin="0,6,0,0">Your Fallout 4 folder. Steam and GOG installs are found automatically; browse for anything else.</TextBlock>
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBox x:Name="TxtGameDir"/>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="10,0,0,0">
                                 <Button Click="OnPickGameDir">Browse…</Button>
                                 </StackPanel>
                             </Grid>
+                            <ComboBox x:Name="CmbGameInstall" IsVisible="False" HorizontalAlignment="Stretch"/>
+                            <TextBlock x:Name="TxtGameStore" Classes="sub" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
 
