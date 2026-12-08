@@ -125,6 +125,21 @@ public static class ModMetaWriter
         return new RunResult(written, had, missing, none);
     }
 
+    /// <summary>True when the folder's meta.ini says it was installed from this exact Nexus file. The installer then trusts the folder
+    /// as it is and doesn't check its hashes, so the person's own edits (and our BA2 patch) survive a normal update run.</summary>
+    public static bool InstalledFrom(string dir, int modId, long fileId)
+    {
+        try
+        {
+            var path = Path.Combine(dir, "meta.ini");
+            if (modId <= 0 || fileId <= 0 || !File.Exists(path)) return false;
+            var text = File.ReadAllText(path);
+            return int.TryParse((IniEdit.GetValue(text, "General", "modid") ?? "").Trim('"', ' '), out var m) && m == modId
+                && long.TryParse((IniEdit.GetValue(text, "installedFiles", @"1\fileid") ?? "").Trim('"', ' '), out var f) && f == fileId;
+        }
+        catch { return false; }
+    }
+
     private static bool HasIds(string dir)
     {
         var path = Path.Combine(dir, "meta.ini");

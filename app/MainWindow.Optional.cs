@@ -216,11 +216,12 @@ public partial class MainWindow
                     .Concat(job!.Groups).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
                 : SelectedGroups();
             var watchDir = string.IsNullOrWhiteSpace(TxtWatchDir.Text) ? null : TxtWatchDir.Text.Trim();
-            await Task.Run(() => runner.RunAsync(jsonPath, installId, _cred!, dir,
+            // "Reinstall / repair" (base list already installed, no update waiting): check every mod's files, edits included
+            var repair = !resuming && job is null && baseForAddon is null && installId == AddonId && InstallState.GetInstallDir() is not null && !_baseUpdate;            await Task.Run(() => runner.RunAsync(jsonPath, installId, _cred!, dir,
                 gamePath ?? "", progress, _cts.Token, stockGame: stockGame, reuseDir: reuseDir,
                 downloadsDir: downloadsDir, resume: _resume,
                 downloadThreads: dlThreads, extractThreads: exThreads, optionalGroups: optionalGroups,
-                manualWatchDir: watchDir, baseCollectionJsonPath: baseForAddon, optionalMods: job?.Md5s, gameResolution: MainDisplay()));
+                manualWatchDir: watchDir, baseCollectionJsonPath: baseForAddon, optionalMods: job?.Md5s, gameResolution: MainDisplay(), verifyAll: repair));
             _resume = null;
             ApplyResumeGroups();
             _installedDir = dir;

@@ -92,10 +92,11 @@ public sealed class InstallRunner
         string? downloadsDir = null, InstallState.ResumeInfo? resume = null,
         int downloadThreads = 0, int extractThreads = 0, IReadOnlyCollection<string>? optionalGroups = null,
         string? manualWatchDir = null, string? baseCollectionJsonPath = null,
-        IReadOnlyCollection<string>? optionalMods = null, (int W, int H)? gameResolution = null)
+        IReadOnlyCollection<string>? optionalMods = null, (int W, int H)? gameResolution = null, bool verifyAll = false)
     {
         InstallLog.Init(instanceDir);
         var runClock = System.Diagnostics.Stopwatch.StartNew();
+        if (verifyAll) InstallLog.Info("verify", "reinstall / repair: every installed mod is checked against the collection's hashes");
         // Stop before anything is downloaded: an open Mod Organizer 2 rewrites modlist.txt and plugins.txt from its own memory when it
         // closes, which would undo the install (every new mod and plugin would come back switched off).
         if (OpenMo2For(instanceDir) is { } open)
@@ -345,7 +346,7 @@ public sealed class InstallRunner
                         return;
                     }
                     if (rejected.Count > 0)
-                        InstallLog.Warn("download",
+                        InstallLog.Info("download",   // normal: Vortex keeps older versions of a file
                             $"no reusable archive for {mod.InstallAs} ({rejected.Count} candidates in the Vortex folder failed size/md5 checks); downloading the pinned archive");
                 }
                 finally { reuseGate.Release(); }
@@ -596,7 +597,12 @@ if (numbered >= 1) dumpSignature = true;
                         continue;
                     }
                     InstallLog.Info("install", $"already installed on disk: {name}");
-                    if (mod.HashesJson != null || mod.PatchesJson != null)
+                    // A folder installed from the same Nexus file as the collection lists now is left as it is: the person's own edits
+                    // and our BA2 patch would fail the hash check. Reinstall / repair (verifyAll) still checks every mod.
+                    var unchanged = !verifyAll && mod.Nexus is { } nx && ModMetaWriter.InstalledFrom(modDir, nx.ModId, nx.FileId);
+                    if (unchanged && (mod.HashesJson != null || mod.PatchesJson != null))
+                        InstallLog.Info("verify", $"{name}: same Nexus file as installed (file {mod.Nexus!.FileId}), not re-checked");
+                    if (!unchanged && (mod.HashesJson != null || mod.PatchesJson != null))
                     {
                         var vr = CollectionVerifier.Verify(modDir, mod);
                         if (!vr.Ok)

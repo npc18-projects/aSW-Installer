@@ -777,6 +777,21 @@ Check("a '/' in an add-on title doesn't nest the separator folder",
     Check("nothing is flagged when the master is there and enabled", PluginOrder.MissingMasters(withSs2, en2, n => infos.TryGetValue(n, out var i) ? i : null).Count == 0);
 }
 
+// ---- a folder installed from the same Nexus file isn't re-checked (keeps the person's edits and our BA2 patch)
+{
+    var dir = Path.Combine(Path.GetTempPath(), "asw-tests-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        Directory.CreateDirectory(dir);
+        Check("no meta.ini: not trusted", !ModMetaWriter.InstalledFrom(dir, 10, 100), "");
+        ModMetaWriter.Write(dir, 10, 100, "1.0", "a.7z");
+        Check("same mod and file id: trusted", ModMetaWriter.InstalledFrom(dir, 10, 100), "");
+        Check("the collection moved to a new file: checked again", !ModMetaWriter.InstalledFrom(dir, 10, 101), "");
+        Check("another mod id: checked again", !ModMetaWriter.InstalledFrom(dir, 11, 100), "");
+    }
+    finally { try { Directory.Delete(dir, true); } catch { } }
+}
+
 // ---- hash-guided layout repair
 {
     var dir = Path.Combine(Path.GetTempPath(), "asw-tests-" + Guid.NewGuid().ToString("N"));
