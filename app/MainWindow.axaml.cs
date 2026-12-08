@@ -241,7 +241,8 @@ public partial class MainWindow : Window
         for (var i = 0; i < steps.Length; i++) steps[i].IsChecked = i == step;
         if (page == 6) { StartAddonGrab(); RefreshAddons(); }
         if (page == 9) RefreshOptionalTab();
-        if (page == 5) RefreshDetailHeader();
+        if (page == 5) { RefreshDetailHeader(); RefreshCollectionActions("base"); }
+        if (page == 8) RefreshCollectionActions("addon");
         if (page == 10) RefreshHome();
         if (page == 7) UpdateThreadNote();
     }

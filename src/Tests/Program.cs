@@ -2008,6 +2008,80 @@ foreach (var sample in FindSamples())
     Check("no list: installed add-on outside the team listing is fetched and shown", fb.Extras.Count == 1 && fb.Extras[0].Slug == "offother" && !fb.Extras[0].NotListed && fb.Dropped.Count == 0);
 }
 
+// ---- collection endorse, revision votes, own mods
+{
+    var t0 = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+    var rec = new VoteRecord { Slug = "abc", Revision = 5, StartedUtc = t0 };
+    VoteStore.VoteKind K(VoteRecord? r, DateTime now, int? inst = 5, bool author = false, bool signedIn = true) => VoteStore.Decide(r, now, inst, author, signedIn).Kind;
+    Check("vote delay is 48 hours, like Vortex", VoteStore.VoteDelay == TimeSpan.FromHours(48));
+    var early = VoteStore.Decide(rec, t0.AddHours(47), 5, false, true);
+    Check("vote: under 48h waits until the start plus 48h", early.Kind == VoteStore.VoteKind.Waiting && early.Until == t0.AddHours(48));
+    Check("vote: at 48h asks", K(rec, t0.AddHours(48)) == VoteStore.VoteKind.Ask);
+    Check("vote: later still asks", K(rec, t0.AddDays(30)) == VoteStore.VoteKind.Ask);
+    var done = new VoteRecord { Slug = "abc", Revision = 5, StartedUtc = t0, Voted = true, Rating = "negative" };
+    var vs = VoteStore.Decide(done, t0.AddDays(30), 5, false, true);
+    Check("vote: voted shows the answer, no new ask", vs.Kind == VoteStore.VoteKind.Voted && vs.Rating == "negative");
+    Check("vote: author sees nothing", K(rec, t0.AddDays(30), author: true) == VoteStore.VoteKind.Hidden && K(done, t0.AddDays(30), author: true) == VoteStore.VoteKind.Hidden);
+    Check("vote: another revision installed -> hidden", K(rec, t0.AddDays(30), inst: 6) == VoteStore.VoteKind.Hidden && K(rec, t0.AddDays(30), inst: null) == VoteStore.VoteKind.Hidden);
+    Check("vote: signed out -> hidden", K(rec, t0.AddDays(30), signedIn: false) == VoteStore.VoteKind.Hidden);
+    Check("vote: no record -> hidden", K(null, t0.AddDays(30)) == VoteStore.VoteKind.Hidden);
+
+    // collection buttons
+    Check("collection: author -> endorse and vote hidden", VoteStore.ButtonsFor(true, 7, 7) == VoteStore.CollectionButtons.Hidden && VoteStore.IsAuthor(7, 7));
+    Check("collection: unknown author -> hidden", VoteStore.ButtonsFor(true, null, 7) == VoteStore.CollectionButtons.Hidden && !VoteStore.IsAuthor(null, 7));
+    Check("collection: unknown own id -> hidden", VoteStore.ButtonsFor(true, 7, null) == VoteStore.CollectionButtons.Hidden);
+    Check("collection: someone else's -> shown", VoteStore.ButtonsFor(true, 7, 8) == VoteStore.CollectionButtons.Ready);
+    Check("collection: signed out -> disabled", VoteStore.ButtonsFor(false, 7, null) == VoteStore.CollectionButtons.SignedOut);
+
+    // mods
+    Check("mod: own mod -> endorse hidden", !VoteStore.ModEndorseVisible(7, 7));
+    Check("mod: other's mod -> shown", VoteStore.ModEndorseVisible(7, 8));
+    Check("mod: unknown uploader -> shown", VoteStore.ModEndorseVisible(null, 8));
+    Check("mod click: unknown uploader looked up as own -> refused", VoteStore.ModClickCheck(8, 8) == VoteStore.ModClick.OwnMod);
+    Check("mod click: other's mod -> allowed", VoteStore.ModClickCheck(7, 8) == VoteStore.ModClick.Allow);
+    Check("mod click: couldn't look it up -> refused", VoteStore.ModClickCheck(null, 8) == VoteStore.ModClick.CantCheck && VoteStore.ModClickCheck(7, null) == VoteStore.ModClick.CantCheck);
+
+    // record keeping
+    var vf = new VoteFile();
+    Check("record: first start adds", VoteStore.RecordStart(vf, "abc", 5, 99, t0));
+    Check("record: same revision again keeps the first clock", !VoteStore.RecordStart(vf, "abc", 5, 99, t0.AddDays(3)) && vf.Records.Count == 1 && vf.Records[0].StartedUtc == t0);
+    Check("record: a newer revision gets its own", VoteStore.RecordStart(vf, "abc", 6, 100, t0.AddDays(3)) && vf.Records.Count == 2);
+    vf.Records[0].Voted = true; vf.Records[0].Rating = "positive";
+
+    // store file
+    var vdir = Path.Combine(Path.GetTempPath(), "asw-votes-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        var vp = Path.Combine(vdir, "votes.json");
+        Check("store: missing file -> empty", VoteStore.Load(vp).Records.Count == 0);
+        VoteStore.Save(vf, vp);
+        var back = VoteStore.Load(vp);
+        Check("store: round trip", back.Records.Count == 2 && back.Records[0].Voted && back.Records[0].Rating == "positive" && back.Records[0].StartedUtc == t0 && back.Records[1].RevisionId == 100 && back.Records[1].Revision == 6);
+        File.WriteAllText(vp, "{ not json");
+        Check("store: bad file -> empty, no throw", VoteStore.Load(vp).Records.Count == 0);
+        File.WriteAllText(vp, "{\"records\":null}");
+        Check("store: null list -> empty", VoteStore.Load(vp).Records.Count == 0);
+    }
+    finally { try { Directory.Delete(vdir, true); } catch { } }
+
+    // request bodies
+    using (var e = System.Text.Json.JsonDocument.Parse(NexusApiClient.EndorseCollectionBody(408533)))
+    {
+        var root = e.RootElement; var v = root.GetProperty("variables");
+        Check("endorse body: mutation text", root.GetProperty("query").GetString()!.StartsWith("mutation endorse($abstain: Boolean, $modelId: Int!, $modelType: String!) { endorse(abstain: $abstain, modelId: $modelId, modelType: $modelType) { success endorsement { status } } }"));
+        Check("endorse body: variables", v.EnumerateObject().Count() == 3 && v.GetProperty("abstain").ValueKind == System.Text.Json.JsonValueKind.False
+            && v.GetProperty("modelId").GetInt32() == 408533 && v.GetProperty("modelType").GetString() == "Collection");
+    }
+    foreach (var pos in new[] { true, false })
+    {
+        using var r = System.Text.Json.JsonDocument.Parse(NexusApiClient.RateRevisionBody(651175, pos));
+        var root = r.RootElement; var v = root.GetProperty("variables");
+        Check($"rate body ({(pos ? "positive" : "negative")}): variables", v.EnumerateObject().Count() == 3 && v.GetProperty("id").GetInt64() == 651175
+            && v.GetProperty("type").GetString() == "CollectionRevision" && v.GetProperty("rating").GetString() == (pos ? "positive" : "negative"));
+    }
+    Check("rate body: mutation text", NexusApiClient.RateRevisionBody(1, true).Contains("mutation rate($id: ID!, $type: Ratable!, $rating: RatingOptions!) { rate(id: $id, type: $type, rating: $rating) { success averageRating { average positive total } } }"));
+}
+
 Console.WriteLine(failed == 0 ? "\nall passed" : $"\n{failed} FAILED");
 return failed == 0 ? 0 : 1;
 

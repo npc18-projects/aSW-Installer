@@ -170,6 +170,7 @@ public partial class MainWindow
         _addonInstall = false;
         if (job is not null) InstallLog.Info("ui", $"optional content for {job.SourceName}: {job.Md5s.Count} mod(s), groups [{string.Join(", ", job.Groups)}]");
         ResetRunState();
+        _ = RecordVoteStartAsync(installId, jsonPath);
         TxtPhase.Text = "Starting…";
         _cts = new CancellationTokenSource();
         var runner = new InstallRunner();

@@ -309,6 +309,133 @@ public sealed class NexusApiClient : IDisposable
         return (false, msg ?? $"Nexus said {(int)resp.StatusCode}.");
     }
 
+    // ---------- Collection endorse and revision rating (GraphQL mutations) ----------
+    // Only ever called from a button the user pressed.
+
+    private static readonly JsonSerializerOptions BodyJson = new(JsonSerializerDefaults.Web);
+
+    private const string EndorseMutation = "mutation endorse($abstain: Boolean, $modelId: Int!, $modelType: String!) { endorse(abstain: $abstain, modelId: $modelId, modelType: $modelType) { success endorsement { status } } }";
+    private const string RateMutation = "mutation rate($id: ID!, $type: Ratable!, $rating: RatingOptions!) { rate(id: $id, type: $type, rating: $rating) { success averageRating { average positive total } } }";
+
+    /// <summary>Request body that endorses a collection (its numeric id).</summary>
+    public static string EndorseCollectionBody(int collectionId) => JsonSerializer.Serialize(new
+    {
+        query = EndorseMutation,
+        variables = new { abstain = false, modelId = collectionId, modelType = "Collection" }
+    }, BodyJson);
+
+    /// <summary>Request body that rates a collection revision (its revision id) thumbs up or down.</summary>
+    public static string RateRevisionBody(long revisionId, bool positive) => JsonSerializer.Serialize(new
+    {
+        query = RateMutation,
+        variables = new { id = revisionId, type = "CollectionRevision", rating = positive ? "positive" : "negative" }
+    }, BodyJson);
+
+    /// <summary>Ids Nexus needs for a collection: its own id, the id of one revision, and the author's member id.</summary>
+    public sealed record CollectionIds(int CollectionId, long RevisionId, long AuthorMemberId);
+
+    /// <summary>Read-only. revision 0 asks for the latest published one.</summary>
+    public async Task<CollectionIds> GetCollectionIdsAsync(string slug, int revision, string domain = "fallout4", CancellationToken ct = default)
+    {
+        var body = JsonSerializer.Serialize(new
+        {
+            query = """
+                query($slug:String!,$domainName:String,$revision:Int){
+                  collection(slug:$slug, domainName:$domainName){ id user{ memberId } latestPublishedRevision{ id revisionNumber } }
+                  collectionRevision(slug:$slug, domainName:$domainName, revision:$revision){ id }
+                }
+                """,
+            variables = new { slug, domainName = domain, revision = revision > 0 ? (int?)revision : null }
+        }, _json);
+        using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+        using var resp = await _http.PostAsync("v2/graphql", content, ct);
+        await EnsureAsync(resp, $"GraphQL collection ids({slug})");
+        var doc = await resp.Content.ReadFromJsonAsync<JsonElement>(_json, ct);
+        if (doc.TryGetProperty("errors", out var errors))
+            throw new HttpRequestException($"GraphQL error: {errors.GetRawText()}");
+        var d = doc.GetProperty("data");
+        var c = d.GetProperty("collection");
+        var rev = d.TryGetProperty("collectionRevision", out var r) && r.ValueKind == JsonValueKind.Object ? r : c.GetProperty("latestPublishedRevision");
+        return new CollectionIds((int)AsLong(c.GetProperty("id")), AsLong(rev.GetProperty("id")), AsLong(c.GetProperty("user").GetProperty("memberId")));
+    }
+
+    /// <summary>
+    /// Uploader member id of every mod in a revision, in one read-only query (modId -> member id). Nexus refuses this for an
+    /// adult-content collection when the account hides adult content; that surfaces as an exception and callers treat the uploaders as unknown.
+    /// </summary>
+    public async Task<Dictionary<int, long>> GetUploadersAsync(string slug, int revision, string domain = "fallout4", CancellationToken ct = default)
+    {
+        var body = JsonSerializer.Serialize(new
+        {
+            query = """
+                query($slug:String!,$domainName:String,$revision:Int){
+                  collectionRevision(slug:$slug, domainName:$domainName, revision:$revision){ modFiles{ file{ modId mod{ modId uploader{ memberId } } } } }
+                }
+                """,
+            variables = new { slug, domainName = domain, revision = revision > 0 ? (int?)revision : null }
+        }, _json);
+        using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+        using var resp = await _http.PostAsync("v2/graphql", content, ct);
+        await EnsureAsync(resp, $"GraphQL uploaders({slug})");
+        var doc = await resp.Content.ReadFromJsonAsync<JsonElement>(_json, ct);
+        if (doc.TryGetProperty("errors", out var errors))
+            throw new HttpRequestException($"GraphQL error: {errors.GetRawText()}");
+        var map = new Dictionary<int, long>();
+        foreach (var mf in doc.GetProperty("data").GetProperty("collectionRevision").GetProperty("modFiles").EnumerateArray())
+        {
+            if (!mf.TryGetProperty("file", out var f) || f.ValueKind != JsonValueKind.Object || !f.TryGetProperty("mod", out var m) || m.ValueKind != JsonValueKind.Object) continue;
+            if (!m.TryGetProperty("uploader", out var u) || u.ValueKind != JsonValueKind.Object || !u.TryGetProperty("memberId", out var id)) continue;
+            map[(int)AsLong(m.GetProperty("modId"))] = AsLong(id);
+        }
+        return map;
+    }
+
+    /// <summary>Member id of one mod's uploader (REST mod info, field user.member_id); null when Nexus doesn't say.</summary>
+    public async Task<long?> GetModUploaderAsync(string gameDomain, int modId, CancellationToken ct = default)
+    {
+        using var resp = await _http.GetAsync($"v1/games/{gameDomain}/mods/{modId}.json", ct);
+        if (resp.StatusCode is System.Net.HttpStatusCode.Unauthorized) throw new NexusSignedOutException();
+        await EnsureAsync(resp, $"GET mod {modId}");
+        var d = await resp.Content.ReadFromJsonAsync<JsonElement>(_json, ct);
+        return d.TryGetProperty("user", out var u) && u.ValueKind == JsonValueKind.Object && u.TryGetProperty("member_id", out var id) ? AsLong(id) : null;
+    }
+
+    /// <summary>Endorses a collection for the signed-in user.</summary>
+    public async Task<(bool Ok, string Message)> EndorseCollectionAsync(int collectionId, CancellationToken ct = default)
+    {
+        var d = await PostMutationAsync(EndorseCollectionBody(collectionId), "endorse collection", ct);
+        return d.ValueKind == JsonValueKind.Object && d.TryGetProperty("endorse", out var e) && e.ValueKind == JsonValueKind.Object
+            && e.TryGetProperty("success", out var ok) && ok.ValueKind == JsonValueKind.True
+            ? (true, "Endorsed.") : (false, "Nexus did not accept the endorsement.");
+    }
+
+    /// <summary>Says whether a collection revision worked: thumbs up (positive) or down.</summary>
+    public async Task<(bool Ok, string Message)> RateRevisionAsync(long revisionId, bool positive, CancellationToken ct = default)
+    {
+        var d = await PostMutationAsync(RateRevisionBody(revisionId, positive), "rate revision", ct);
+        return d.ValueKind == JsonValueKind.Object && d.TryGetProperty("rate", out var e) && e.ValueKind == JsonValueKind.Object
+            && e.TryGetProperty("success", out var ok) && ok.ValueKind == JsonValueKind.True
+            ? (true, "Thanks.") : (false, "Nexus did not accept the rating.");
+    }
+
+    /// <summary>A mutation: 401 means signed out; a GraphQL error comes back as a short message for the screen.</summary>
+    private async Task<JsonElement> PostMutationAsync(string body, string what, CancellationToken ct)
+    {
+        using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+        using var resp = await _http.PostAsync("v2/graphql", content, ct);
+        if (resp.StatusCode is System.Net.HttpStatusCode.Unauthorized) throw new NexusSignedOutException();
+        var text = await resp.Content.ReadAsStringAsync(ct);
+        JsonElement doc = default;
+        try { doc = JsonDocument.Parse(text).RootElement.Clone(); } catch { }
+        if (doc.ValueKind == JsonValueKind.Object && doc.TryGetProperty("errors", out var errs) && errs.ValueKind == JsonValueKind.Array && errs.GetArrayLength() > 0)
+        {
+            var m = errs[0].TryGetProperty("message", out var mm) ? mm.GetString() : null;
+            throw new HttpRequestException(m ?? $"{what}: Nexus refused the request.");
+        }
+        if (!resp.IsSuccessStatusCode) throw new HttpRequestException($"{what}: Nexus said {(int)resp.StatusCode}.");
+        return doc.ValueKind == JsonValueKind.Object && doc.TryGetProperty("data", out var data) ? data : default;
+    }
+
     /// <summary>Download to disk with SHA-256 verification. Returns actual hash.</summary>
     public async Task<string> DownloadFileAsync(string url, string destPath,
         string? expectedSha256 = null, IProgress<double>? progress = null, CancellationToken ct = default)

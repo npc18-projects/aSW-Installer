@@ -277,6 +277,34 @@
                         <Button Click="OnAddDetOpenPage">Open the collection page</Button>
                         <Button Click="OnAddDetPick">Choose the downloaded collection…</Button>
                     </StackPanel>
+                    <StackPanel x:Name="PnlAddVote" Spacing="6" IsVisible="False">
+                        <Button x:Name="BtnAddEndorse" Tag="addon" HorizontalAlignment="Left" Click="OnCollEndorse">Endorse this collection</Button>
+                        <TextBlock x:Name="TxtAddVote" Classes="sub" FontSize="12" TextWrapping="Wrap" IsVisible="False"/>
+                        <StackPanel x:Name="PnlAddVoteRow" Orientation="Horizontal" Spacing="8" IsVisible="False">
+                            <TextBlock Classes="sub" FontSize="12" VerticalAlignment="Center">Did this revision work for you?</TextBlock>
+                            <Button x:Name="BtnAddVoteYes" Tag="addon:up" Click="OnCollVote">👍 Yes</Button>
+                            <Button x:Name="BtnAddVoteNo" Tag="addon:down" Click="OnCollVote">👎 No</Button>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtAddVoteStatus" Classes="sub" FontSize="12" TextWrapping="Wrap" IsVisible="False"/>
+                    </StackPanel>
+                    <Border x:Name="CardAddDetMods" Classes="card" IsVisible="False">
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="h2">Mods in this add-on</TextBlock>
+                            <ItemsControl x:Name="LstAddDetMods">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="local:ArchiveRow">
+                                        <Border Background="#171A20" CornerRadius="4" Padding="10,6" Margin="0,0,0,4">
+                                            <Grid ColumnDefinitions="*,90,90">
+                                                <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" Foreground="#DDE2EA" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Size}" Foreground="#9AA3AE" FontSize="12" HorizontalAlignment="Right"/>
+                                                <Button Grid.Column="2" Content="Endorse" Padding="8,2" FontSize="11" HorizontalAlignment="Right" Tag="{Binding}" IsVisible="{Binding CanEndorse}" Click="OnEndorse" ToolTip.Tip="Endorse this mod on Nexus. You must have downloaded it, and Nexus asks for a short wait after the download."/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
                     <Border x:Name="CardAddDetChanges" Classes="card" IsVisible="False">
                         <StackPanel Spacing="8">
                             <TextBlock x:Name="TxtAddDetChangesTitle" Classes="h2"/>
@@ -472,6 +500,16 @@
                         <StackPanel x:Name="PnlDetailPick" Spacing="6" IsVisible="False">
                             <Button HorizontalAlignment="Stretch" Click="OnOpenNexus">Open the collection page</Button>
                             <Button HorizontalAlignment="Stretch" Click="OnPickCollection">Choose the downloaded collection…</Button>
+                        </StackPanel>
+                        <StackPanel x:Name="PnlBaseVote" Spacing="6" IsVisible="False">
+                            <Button x:Name="BtnBaseEndorse" Tag="base" HorizontalAlignment="Stretch" Click="OnCollEndorse">Endorse this collection</Button>
+                            <TextBlock x:Name="TxtBaseVote" Classes="sub" FontSize="12" TextWrapping="Wrap" IsVisible="False"/>
+                            <StackPanel x:Name="PnlBaseVoteRow" Orientation="Horizontal" Spacing="8" IsVisible="False">
+                                <TextBlock Classes="sub" FontSize="12" VerticalAlignment="Center">Did this revision work for you?</TextBlock>
+                                <Button x:Name="BtnBaseVoteYes" Tag="base:up" Click="OnCollVote">👍 Yes</Button>
+                                <Button x:Name="BtnBaseVoteNo" Tag="base:down" Click="OnCollVote">👎 No</Button>
+                            </StackPanel>
+                            <TextBlock x:Name="TxtBaseVoteStatus" Classes="sub" FontSize="12" TextWrapping="Wrap" IsVisible="False"/>
                         </StackPanel>
                         <StackPanel Spacing="8">
                             <Button x:Name="BtnDetailInstall" Classes="primary" HorizontalAlignment="Stretch" Click="OnDetailInstall" IsEnabled="False">Install A StoryWealth →</Button>

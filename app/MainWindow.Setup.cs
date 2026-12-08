@@ -186,6 +186,7 @@ public partial class MainWindow
             TxtSettingsAuth.Text = TxtAuthDetail.Text;
             TxtAuthNote.Text = "Sign in to your Nexus Mods account to download the mods.";
             _signedIn = false;
+            _myUserId = null;
             BtnToInstall.IsEnabled = false;
             SetStatus("Not signed in");
             UpdateSignInButtons();
@@ -200,6 +201,7 @@ public partial class MainWindow
             var user = await api.ValidateUserAsync();
             if (!ReferenceEquals(credNow, _cred)) { BtnRefreshAuth.IsEnabled = true; return; }   // signed out or in again while we asked
             _nexusName = user.Name;
+            _myUserId = user.UserId;
             _authPremium = user.IsPremium;
             TxtAuthDetail.Text = user.IsPremium
                 ? $"Signed in as {user.Name}. Downloads will run automatically at full speed."
@@ -221,10 +223,14 @@ public partial class MainWindow
             InstallLog.Error("ui", $"auth check failed: {ex.Message}");
             if (ex is not NexusSignedOutException && _manifest is null) _ = LoadSavedCollectionAsync();   // offline: the saved mod list still works
             _signedIn = false;
+            _myUserId = null;
             BtnToInstall.IsEnabled = false;
             SetStatus("Not signed in");
         }
         if (_cred != null) _ = LoadBaseImagesAsync();
+        if (PageDetail.IsVisible) RefreshCollectionActions("base");
+        if (PageAddonDetail.IsVisible) RefreshCollectionActions("addon");
+        LoadBaseUploaders();
         TxtSettingsAuth.Text = TxtAuthDetail.Text;
         BtnRefreshAuth.IsEnabled = true;
         UpdateSignInButtons();

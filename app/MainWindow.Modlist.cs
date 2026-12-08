@@ -227,6 +227,7 @@ public partial class MainWindow
         BtnAddDetInstall.Content = c.UpdateAvailable ? "Update" : c.InstalledRev is not null ? "Reinstall" : "Install";
         BtnAddDetInstall.IsEnabled = baseInstalled && _cred != null && _collectionPath != null;
         _ = LoadImageAsync(ImgAddDet, c.HeaderImageUrl, "addon-" + c.Slug);
+        _ = LoadAddonModsAsync(c);
         ShowPage(8);
     }
 
@@ -494,6 +495,7 @@ public partial class MainWindow
             .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
         RefreshArchives();
+        LoadBaseUploaders();
     }
 
     private static string SizeText(long bytes) => bytes switch
@@ -516,6 +518,25 @@ public partial class MainWindow
         try
         {
             using var api = new NexusApiClient(_cred);
+            // never endorse the user's own mod: use the uploader we already know, else ask Nexus for this one mod
+            long? uploader = row.Uploader > 0 ? row.Uploader : null;
+            if (uploader is null)
+                try { uploader = await api.GetModUploaderAsync(row.Game!, row.ModId); }
+                catch (NexusSignedOutException) { throw; }
+                catch (Exception ex) { InstallLog.Info("votes", $"uploader of mod {row.ModId}: {ex.Message.Split('\n')[0]}"); }
+            switch (VoteStore.ModClickCheck(uploader, _myUserId))
+            {
+                case VoteStore.ModClick.OwnMod:
+                    row.Own = true;
+                    btn.Content = "Your mod";
+                    ToolTip.SetTip(btn, "You uploaded this mod, so you can't endorse it.");
+                    return;
+                case VoteStore.ModClick.CantCheck:
+                    btn.Content = "Try again";
+                    ToolTip.SetTip(btn, "Couldn't check who uploaded this mod, so it was not endorsed.");
+                    btn.IsEnabled = true;
+                    return;
+            }
             var (ok, message) = await api.EndorseAsync(row.Game!, row.ModId);
             btn.Content = ok ? "Endorsed" : "Not yet";
             ToolTip.SetTip(btn, message);
