@@ -212,18 +212,25 @@ public partial class MainWindow
     {
         _addonDetailCard = c;
         TxtAddDetName.Text = c.Name;
-        TxtAddDetBy.Text = $"By {c.Author} - Revision {c.Version}";
+        var revNum = c.Version.TrimStart('r', 'R');
+        TxtAddDetBy.Text = $"by {c.Author}   ·   Revision {revNum}" + (c.Stats is { } bs ? "   ·   " + StatsLine(bs, withSize: false) : "");
         TxtAddDetSummary.Text = _liveSummary.GetValueOrDefault(c.Slug, "");
-        TxtAddDetStats.Text = c.Stats is { } stats ? StatsDetail(stats, stacked: true) : "";
-        TxtAddStatMods.Text = c.Stats is { } st ? st.ModCount.ToString("N0") : "—";
-        TxtAddStatSize.Text = c.Stats is { } sz && sz.SizeBytes > 0 ? SizeText(sz.SizeBytes) : "—";
-        TxtAddStatRev.Text = c.Version;
-        TxtAddDetRev.Text = $"Latest revision {c.Version}" + (c.InstalledRev is null ? "" : c.InstalledRev == "installed" ? "   ·   Installed" : $"   ·   Installed {c.InstalledRev}");
+        TxtAddDetSummary.IsVisible = TxtAddDetSummary.Text.Length > 0;
+        TxtAddDetStats.Text = c.Stats is { } stats
+            ? StatsDetail(stats, stacked: true) + (stats.SizeBytes > 0 ? $"\n{SizeText(stats.SizeBytes)} to download" : "") : "";
         PnlAddDetPills.IsVisible = c.Community || c.NotListed;
         PillAddDetCommunity.IsVisible = c.Community;
         PillAddDetNotListed.IsVisible = c.NotListed;
         ShowChangelog(CardAddDetChanges, TxtAddDetChangesTitle, TxtAddDetChanges, c.Stats);
-        if (TxtAddDetChanges.Text is { Length: > 220 } full) TxtAddDetChanges.Text = full[..220].TrimEnd() + "…";   // an excerpt: the whole text is on Nexus
+        var hasLog = CardAddDetChanges.IsVisible;
+        if (!hasLog)
+        {
+            CardAddDetChanges.IsVisible = true;
+            TxtAddDetChangesTitle.Text = $"What's new in revision {revNum}";
+            TxtAddDetChanges.Text = "No changelog for this revision.";
+        }
+        TxtAddDetChanges.Classes.Set("info", hasLog);
+        TxtAddDetChanges.Classes.Set("sub", !hasLog);
         BtnAddDetRemove.IsVisible = c.InstalledRev is not null;
         BtnAddDetRemove.Content = "Remove";
         _addonJsonPath = null;           // belongs to whichever add-on was last fetched
