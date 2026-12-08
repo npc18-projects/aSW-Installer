@@ -244,7 +244,7 @@
                     </StackPanel>
                 </StackPanel>
                 <StackPanel x:Name="PanelAddonsBody">
-                    <WrapPanel x:Name="GridAddons" ItemSpacing="20" LineSpacing="20"/>
+                    <StackPanel x:Name="GridAddons" Spacing="24"/>
                     <TextBlock x:Name="TxtAddonsStatus" Classes="sub" FontSize="12" Foreground="#B8BEC9" IsVisible="False"/>
                     <TextBlock x:Name="TxtAddonsEmpty" Classes="sub" TextWrapping="Wrap">Add-ons for A StoryWealth will be listed here.</TextBlock>
                 </StackPanel>

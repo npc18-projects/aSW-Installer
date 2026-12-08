@@ -1,0 +1,46 @@
+name: Discord add-on list
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: discord-addons
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main (the script)
+        uses: actions/checkout@v4
+
+      - name: Checkout addons-data branch, or create it
+        run: |
+          git fetch origin addons-data || true
+          if git rev-parse --verify --quiet origin/addons-data >/dev/null; then
+            git worktree add data origin/addons-data
+            git -C data checkout -B addons-data origin/addons-data
+          else
+            git worktree add --orphan -b addons-data data
+          fi
+
+      - name: Sync from Discord
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_GUILD_ID: ${{ vars.DISCORD_GUILD_ID || secrets.DISCORD_GUILD_ID }}
+          DISCORD_FORUM_ID: ${{ vars.DISCORD_FORUM_ID || secrets.DISCORD_FORUM_ID }}
+        run: python3 tools/discord-addons/sync.py --out data/addons.json
+
+      - name: Commit and push if changed
+        working-directory: data
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add addons.json
+            git commit -m "Update add-on list from Discord"
+            git push origin addons-data
+          fi

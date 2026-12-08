@@ -79,7 +79,8 @@ public partial class MainWindow
                 have.TryGetValue(c.Slug, out var haveRev);
                 var update = haveRev is { Length: > 0 } && int.TryParse(haveRev.TrimStart('r'), out var hr) && hr < c.LatestRevision;
                 return new AddonCard(c.Slug, c.Name, c.Author, $"r{c.LatestRevision}", update, string.IsNullOrWhiteSpace(c.HeaderImageUrl) ? c.TileImageUrl : c.HeaderImageUrl,
-                    have.ContainsKey(c.Slug) ? (haveRev is { Length: > 0 } ? haveRev : "installed") : null, c.Stats);
+                    have.ContainsKey(c.Slug) ? (haveRev is { Length: > 0 } ? haveRev : "installed") : null, c.Stats,
+                    string.IsNullOrWhiteSpace(c.Category) ? "Other" : c.Category, c.Unofficial);
             }).ToList();
         }
         else
@@ -107,7 +108,6 @@ public partial class MainWindow
         CmbAddonsAuthor.SelectedItem = selected;
         _suppressAuthorChanged = false;
 
-        GridAddons.Children.Clear();
         var rows = cards
             .Where(a => selected == "All authors" || string.Equals(a.Author, selected, StringComparison.OrdinalIgnoreCase))
             .Where(a => TglAddonsUpdate.IsChecked != true || a.UpdateAvailable)
@@ -116,12 +116,28 @@ public partial class MainWindow
         TxtAddonsEmpty.Text = cards.Count == 0
             ? (listing ? "" : "No add-ons are available yet.")
             : rows.Count == 0 ? "No add-ons match this filter." : "";
-        foreach (var a in rows) GridAddons.Children.Add(BuildAddonCard(a, installed));
+        // one section per Discord forum tag (A-Z, "Other" last); no headings when there is only one group
+        GridAddons.Children.Clear();
+        var groups = rows.GroupBy(a => a.Category ?? "")
+            .OrderBy(g => g.Key == "Other" ? 1 : 0).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var g in groups)
+        {
+            var wrap = new WrapPanel { ItemSpacing = 20, LineSpacing = 20 };
+            foreach (var a in g) wrap.Children.Add(BuildAddonCard(a, installed));
+            if (groups.Count > 1 && g.Key.Length > 0)
+            {
+                var section = new StackPanel { Spacing = 10 };
+                section.Children.Add(new TextBlock { Text = g.Key, Classes = { "h2" } });
+                section.Children.Add(wrap);
+                GridAddons.Children.Add(section);
+            }
+            else GridAddons.Children.Add(wrap);
+        }
         ResizeAddonCards();
     }
 
     private sealed record AddonCard(string Slug, string Name, string Author, string Version, bool UpdateAvailable, string HeaderImageUrl, string? InstalledRev = null,
-        NexusApiClient.CollectionStats? Stats = null);
+        NexusApiClient.CollectionStats? Stats = null, string? Category = null, bool Unofficial = false);
 
     /// <summary>Cards share the page width: as many columns as fit at about 380 px, stretched to fill.</summary>
     private void OnAddonsSizeChanged(object? sender, SizeChangedEventArgs e) => ResizeAddonCards();
@@ -133,7 +149,9 @@ public partial class MainWindow
         const double gap = 20, wanted = 380;
         var cols = Math.Max(1, (int)Math.Floor((avail + gap) / (wanted + gap)));
         var width = Math.Floor((avail - gap * (cols - 1)) / cols);
-        foreach (var c in GridAddons.Children.OfType<Border>()) c.Width = width;
+        var wraps = GridAddons.Children.OfType<WrapPanel>()
+            .Concat(GridAddons.Children.OfType<StackPanel>().SelectMany(sp => sp.Children.OfType<WrapPanel>()));
+        foreach (var c in wraps.SelectMany(w => w.Children.OfType<Border>())) c.Width = width;
     }
 
     private void OnAddonsSortChanged(object? sender, SelectionChangedEventArgs e)
@@ -404,6 +422,17 @@ public partial class MainWindow
                     FontSize = 12, FontWeight = FontWeight.SemiBold,
                     Foreground = new SolidColorBrush(Color.Parse(c.UpdateAvailable ? "#2B2113" : "#FFFFFF"))
                 }
+            });
+        if (c.Unofficial)
+            panel.Children.Add(new Border
+            {
+                Background = new SolidColorBrush(Color.Parse("#3A4150")),
+                CornerRadius = new Avalonia.CornerRadius(12),
+                Padding = new Avalonia.Thickness(10, 4),
+                Margin = new Avalonia.Thickness(10, 10, 0, 0),
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
+                Child = new TextBlock { Text = "Unofficial", FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#FFFFFF")) }
             });
         var card = new Border
         {

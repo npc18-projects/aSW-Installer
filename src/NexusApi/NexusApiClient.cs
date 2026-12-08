@@ -97,7 +97,7 @@ public sealed class NexusApiClient : IDisposable
 
     /// <summary>All published collections on a game domain owned by one user (resolved by name).</summary>
     public sealed record UserCollection(string Slug, string Name, string Author, int LatestRevision, string Summary, string TileImageUrl, string HeaderImageUrl,
-        CollectionStats? Stats = null);
+        CollectionStats? Stats = null, string? Category = null, bool Unofficial = false);
 
     /// <summary>What Nexus publishes about a collection: popularity of the collection and size/mod count of its latest revision.</summary>
     public sealed record CollectionStats(long Endorsements, long TotalDownloads, long UniqueDownloads, double RatingPercent, long RatingCount,
@@ -183,18 +183,44 @@ public sealed class NexusApiClient : IDisposable
             throw new HttpRequestException($"GraphQL error: {errs.GetRawText()}");
         var list = new List<UserCollection>();
         foreach (var n in doc2.GetProperty("data").GetProperty("collectionsV2").GetProperty("nodes").EnumerateArray())
-        {
-            list.Add(new UserCollection(
-                n.GetProperty("slug").GetString()!,
-                n.GetProperty("name").GetString() ?? "",
-                n.GetProperty("user").GetProperty("name").GetString() ?? "",
-                n.GetProperty("latestPublishedRevision").GetProperty("revisionNumber").GetInt32(),
-                n.TryGetProperty("summary", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() ?? "" : "",
-                n.TryGetProperty("tileImage", out var ti) && ti.ValueKind == JsonValueKind.Object && ti.TryGetProperty("url", out var tu) ? tu.GetString() ?? "" : "",
-                n.TryGetProperty("headerImage", out var hi) && hi.ValueKind == JsonValueKind.Object && hi.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "",
-                ParseStats(n)));
-        }
+            list.Add(ParseUserCollection(n));
         return list;
+    }
+
+    /// <summary>Reads one collection node (the fields of the list query) into a <see cref="UserCollection"/>.</summary>
+    public static UserCollection ParseUserCollection(JsonElement n) => new(
+        n.GetProperty("slug").GetString()!,
+        n.GetProperty("name").GetString() ?? "",
+        n.GetProperty("user").GetProperty("name").GetString() ?? "",
+        n.GetProperty("latestPublishedRevision").GetProperty("revisionNumber").GetInt32(),
+        n.TryGetProperty("summary", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() ?? "" : "",
+        n.TryGetProperty("tileImage", out var ti) && ti.ValueKind == JsonValueKind.Object && ti.TryGetProperty("url", out var tu) ? tu.GetString() ?? "" : "",
+        n.TryGetProperty("headerImage", out var hi) && hi.ValueKind == JsonValueKind.Object && hi.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "",
+        ParseStats(n));
+
+    /// <summary>
+    /// One collection by slug, same fields as the list. collectionsV2 has no slug filter, and one aliased query fails
+    /// whole when a single slug is gone, so extras are fetched one by one.
+    /// </summary>
+    public async Task<UserCollection> GetUserCollectionAsync(string slug, string domain = "fallout4", CancellationToken ct = default)
+    {
+        var body = JsonSerializer.Serialize(new
+        {
+            query = """
+                query($slug:String!,$domainName:String){
+                  collection(slug:$slug, domainName:$domainName){
+                    slug name summary tileImage{ url } headerImage{ url } latestPublishedRevision{ revisionNumber } user{ name } __STATS__ }
+                }
+                """.Replace("__STATS__", StatsFields),
+            variables = new { slug, domainName = domain }
+        }, _json);
+        using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+        using var resp = await _http.PostAsync("v2/graphql", content, ct);
+        await EnsureAsync(resp, $"GraphQL collection({slug})");
+        var doc = await resp.Content.ReadFromJsonAsync<JsonElement>(_json, ct);
+        if (doc.TryGetProperty("errors", out var errors))
+            throw new HttpRequestException($"GraphQL error: {errors.GetRawText()}");
+        return ParseUserCollection(doc.GetProperty("data").GetProperty("collection"));
     }
 
     /// <summary>Name, summary and header image of one collection (used for the base banner).</summary>

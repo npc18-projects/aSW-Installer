@@ -1895,6 +1895,43 @@ foreach (var sample in FindSamples())
         InstallRunner.FormatDownloadLine([("Paint Pack", 40), ("Weapon Paints", 12)]) == "Downloading 2: Paint Pack 40%, Weapon Paints 12%");
 }
 
+// Discord add-on list: parsing and merge with the team listing
+{
+    var json = """
+        {"schema":1,"updatedUtc":"x","addons":[
+          {"slug":"team1","group":"Visual","unofficial":false,"verified":false},
+          {"slug":"team2","group":"Gameplay","unofficial":true,"verified":false},
+          {"slug":"comm1","group":"Visual","unofficial":false,"verified":true},
+          {"slug":"comm2","group":"Visual","unofficial":false,"verified":false},
+          {"slug":"team1","group":"Other"},
+          {"slug":"","group":"x"},
+          {"slug":"nogroup"}
+        ]}
+        """;
+    var list = AddonGrabber.ParseDiscordList(json)!;
+    Check("discord list: entries parsed, empty slug skipped", list.Count == 6, list.Count.ToString());
+    Check("discord list: fields read", list[1] is { Slug: "team2", Group: "Gameplay", Unofficial: true, Verified: false } && list[2].Verified);
+    Check("discord list: missing group becomes Other", list[5].Group == "Other");
+    Check("discord list: bad JSON is null", AddonGrabber.ParseDiscordList("{nope") is null);
+    Check("discord list: no addons array is null", AddonGrabber.ParseDiscordList("{\"schema\":1}") is null);
+    Check("discord list: empty list is null", AddonGrabber.ParseDiscordList("{\"addons\":[]}") is null);
+
+    NexusApiClient.UserCollection T(string slug) => new(slug, slug, "someone", 1, "", "", "");
+    var team = new[] { T("team1"), T("team2"), T("team3"), T(CollectionSync.BaseSlug) };
+    var plan = AddonGrabber.Plan(list, team);
+    Check("merge: team add-ons on the list are kept, tag not needed", J(plan.Kept.Select(c => c.Slug)) == "team1 | team2", J(plan.Kept.Select(c => c.Slug)));
+    Check("merge: groups and Unofficial carried", plan.Kept[0].Category == "Visual" && !plan.Kept[0].Unofficial && plan.Kept[1].Category == "Gameplay" && plan.Kept[1].Unofficial);
+    Check("merge: team add-on missing from the list is not shown", plan.Kept.All(c => c.Slug != "team3"));
+    Check("merge: verified community add-on is fetched", plan.ExtraSlugs.Contains("comm1"));
+    Check("merge: unverified community add-on is dropped and not fetched", plan.Dropped.Contains("comm2") && !plan.ExtraSlugs.Contains("comm2"), J(plan.ExtraSlugs));
+    Check("merge: only the verified community slug is requested", J(plan.ExtraSlugs) == "comm1", J(plan.ExtraSlugs));
+    var withBase = AddonGrabber.Plan([new("team1", "Visual", false, true), new(CollectionSync.BaseSlug, "Visual", false, true)], team);
+    Check("merge: base slug never listed or fetched", withBase.Kept.Count == 1 && withBase.ExtraSlugs.Count == 0 && withBase.Dropped.Count == 0);
+    var none = AddonGrabber.Plan(null, team);
+    Check("no list: every team collection, ungrouped, base left out", J(none.Kept.Select(c => c.Slug)) == "team1 | team2 | team3" && none.Kept.All(c => c.Category is null) && none.ExtraSlugs.Count == 0);
+    Check("merge: team add-on that is unverified is still listed", AddonGrabber.Plan([new("team1", "Visual", false, false)], team).Kept.Count == 1);
+}
+
 Console.WriteLine(failed == 0 ? "\nall passed" : $"\n{failed} FAILED");
 return failed == 0 ? 0 : 1;
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Add-ons tab lists the add-ons posted in the Discord add-ons forum, grouped by each post's forum tag. Team add-ons need only a post; community add-ons also need the moderator-only "Verified" tag. A GitHub Action reads the forum every hour (`tools/discord-addons/README.md` has the setup). Until the list exists, the tab shows every team collection as before.
 - The download status shows every file downloading at once ("Downloading 2: A 40%, B 12%"). Before, it flipped between them, which looked like the install was stuck.
 - Game stores, groundwork for GOG: the installer now finds every Fallout 4 install (Steam libraries, GOG, the Bethesda launcher), names the store on the Setup page, lets you pick when there are several, and logs and reports the store. Steam installs install exactly as before. GOG is not supported yet: what a GOG install needs is listed in `docs/game-stores.md` and has to be tested on a real GOG copy.
 
