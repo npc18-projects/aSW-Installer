@@ -1581,6 +1581,13 @@ foreach (var sample in FindSamples())
     Check("health: a leftover .part folder is named", InstallHealth.ModFoldersItem(inst, [("Good", true)]).Detail.Contains("Half.part"));
     Directory.Delete(Path.Combine(inst, "mods", "Half.part"));
     Directory.CreateDirectory(Path.Combine(inst, "mods", "Raw", "fomod")); File.WriteAllText(Path.Combine(inst, "mods", "Raw", "fomod", "ModuleConfig.xml"), "<config/>");
+    Directory.CreateDirectory(Path.Combine(inst, "mods", "Raw", "01 Main")); File.WriteAllText(Path.Combine(inst, "mods", "Raw", "01 Main", "Raw.esp"), "");
+    Directory.CreateDirectory(Path.Combine(inst, "mods", "Plain", "fomod")); File.WriteAllText(Path.Combine(inst, "mods", "Plain", "fomod", "ModuleConfig.xml"), "<config/>");
+    File.WriteAllText(Path.Combine(inst, "mods", "Plain", "Plain.esp"), "");
+    Directory.CreateDirectory(Path.Combine(inst, "mods", "Plain", "patches")); File.WriteAllText(Path.Combine(inst, "mods", "Plain", "patches", "Opt.esp"), "");
+    var plainItem = InstallHealth.ModFoldersItem(inst, [("Good", true), ("Plain", true)]);
+    Check("health: a fomod folder next to a root plugin is not flagged", plainItem.Level == HealthLevel.Ok, plainItem.Detail);
+    Directory.Delete(Path.Combine(inst, "mods", "Plain"), true);
     var rawItem = InstallHealth.ModFoldersItem(inst, [("Good", true), ("Raw", true)]);
     Check("health: a mod unpacked with its FOMOD folder still in it is flagged", rawItem is { Level: HealthLevel.Warn } && rawItem.Detail.Contains("Raw") && rawItem.Detail.Contains("FOMOD choices"), rawItem.Detail);
     Directory.Delete(Path.Combine(inst, "mods", "Raw"), true);

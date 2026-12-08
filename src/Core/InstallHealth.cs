@@ -125,6 +125,16 @@ public static class InstallHealth
         return items;
     }
 
+    static bool IsPlugin(string f) => Path.GetExtension(f).ToLowerInvariant() is ".esp" or ".esm" or ".esl";
+
+    /// <summary>The folder still holds a FOMOD installer, has no plugin at its root, and has plugins in subfolders MO2 never reads.</summary>
+    public static bool PluginsOnlyInOptionFolders(string modDir)
+    {
+        if (!File.Exists(Path.Combine(modDir, "fomod", "ModuleConfig.xml"))) return false;
+        if (Directory.EnumerateFiles(modDir).Any(IsPlugin)) return false;
+        return Directory.EnumerateDirectories(modDir).Any(d => Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories).Any(IsPlugin));
+    }
+
     /// <summary>Every mod in the list has a folder with files in it, and no half-built folder from a stopped install is left.</summary>
     public static HealthItem ModFoldersItem(string instanceDir, List<(string Name, bool Enabled)> mods)
     {
@@ -139,7 +149,9 @@ public static class InstallHealth
                 .Select(Path.GetFileName).Where(n => n is not null).Select(n => n!).ToList();
             // A mod unpacked as a plain archive although it ships a FOMOD installer: the collection saved no choices for it, so its
             // plugins sit in a subfolder MO2 never reads and any plugin that needs them is switched off.
-            var noChoices = mods.Where(m => File.Exists(Path.Combine(modsDir, m.Name, "fomod", "ModuleConfig.xml"))).Select(m => m.Name).ToList();
+            // Many archives keep a fomod folder next to a ready-to-use root (the collection installs them plain and its hashes match),
+            // so only flag a folder whose plugins all sit in subfolders.
+            var noChoices = mods.Where(m => PluginsOnlyInOptionFolders(Path.Combine(modsDir, m.Name))).Select(m => m.Name).ToList();
             if (gone.Count + empty.Count + leftovers.Count == 0 && noChoices.Count == 0) return new("Mod folders", HealthLevel.Ok, "Every mod has its files.");
             if (gone.Count + empty.Count + leftovers.Count == 0)
                 return new("Mod folders", HealthLevel.Warn, $"{noChoices.Count:N0} unpacked without their FOMOD choices (the collection saved none): {Names(noChoices)}. Their plugins won't load, and plugins that need them stay off.");
