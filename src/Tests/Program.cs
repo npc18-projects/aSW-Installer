@@ -1887,6 +1887,14 @@ foreach (var sample in FindSamples())
     finally { try { Directory.Delete(inst, true); } catch { } }
 }
 
+// combined download status line
+{
+    Check("download line: none active is empty", InstallRunner.FormatDownloadLine([]) == "");
+    Check("download line: one active", InstallRunner.FormatDownloadLine([("Paint Pack", 40)]) == "Paint Pack — 40%");
+    Check("download line: several active, in the order given",
+        InstallRunner.FormatDownloadLine([("Paint Pack", 40), ("Weapon Paints", 12)]) == "Downloading 2: Paint Pack 40%, Weapon Paints 12%");
+}
+
 Console.WriteLine(failed == 0 ? "\nall passed" : $"\n{failed} FAILED");
 return failed == 0 ? 0 : 1;
 

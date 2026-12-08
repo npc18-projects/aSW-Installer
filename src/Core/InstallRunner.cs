@@ -909,6 +909,14 @@ if (numbered >= 1) dumpSignature = true;
         InstallLog.Info("game", $"stock game copy finished: {i} files");
     }
 
+    /// <summary>The one status line for all active downloads, in start order.</summary>
+    public static string FormatDownloadLine(IReadOnlyList<(string Label, int Percent)> active) => active.Count switch
+    {
+        0 => "",
+        1 => $"{active[0].Label} — {active[0].Percent}%",
+        _ => $"Downloading {active.Count}: " + string.Join(", ", active.Select(a => $"{a.Label} {a.Percent}%")),
+    };
+
 /// <summary>Thin wrapper adding per-file progress and logging to the API client.</summary>
     private sealed class NexusApiProxy : IDisposable
     {
@@ -928,23 +936,48 @@ if (numbered >= 1) dumpSignature = true;
         public Task<string?> GetDownloadLinkAsync(string domain, int modId, long fileId)
             => _inner.GetFileDownloadLinkAsync(domain, modId, fileId, _ct);
 
+        // Downloads run in parallel but share one progress line, so keep every
+        // active one here (in start order) and report them together.
+        private sealed class ActiveDownload(string label)
+        {
+            public readonly string Label = label;
+            public int Percent;
+            public double MbDone;
+            public readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
+        }
+        private readonly List<ActiveDownload> _active = [];
+
         public async Task DownloadAsync(string url, string destPath, string label, long expectedBytes)
         {
-            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var me = new ActiveDownload(label);
+            lock (_active) _active.Add(me);
             var last = -1;
             var prog = new Progress<double>(p =>
             {
                 var pc = (int)p;
-                if (pc != last)
+                if (pc == last) return;
+                last = pc;
+                string line, detail;
+                lock (_active)
                 {
-                    last = pc;
-                    var mbDone = expectedBytes * p / 100.0 / 1_000_000.0;
-                    var speed = mbDone / Math.Max(sw.Elapsed.TotalSeconds, 0.1);
-                    _progress?.Report(new(0, 0, "download", $"{label} — {pc}%",
-                        $"{mbDone:F1} MB @ {speed:F0} MB/s"));
+                    if (!_active.Contains(me)) return;   // a late callback after this download ended
+                    me.Percent = pc;
+                    me.MbDone = expectedBytes * p / 100.0 / 1_000_000.0;
+                    line = FormatDownloadLine(_active.Select(a => (a.Label, a.Percent)).ToList());
+                    var mb = _active.Sum(a => a.MbDone);
+                    var speed = _active.Sum(a => a.MbDone / Math.Max(a.Clock.Elapsed.TotalSeconds, 0.1));
+                    detail = $"{mb:F1} MB @ {speed:F0} MB/s";
                 }
+                _progress?.Report(new(0, 0, "download", line, detail));
             });
-            await _inner.DownloadFileAsync(url, destPath, progress: prog, ct: _ct);
+            try
+            {
+                await _inner.DownloadFileAsync(url, destPath, progress: prog, ct: _ct);
+            }
+            finally
+            {
+                lock (_active) _active.Remove(me);
+            }
             InstallLog.Info("download", $"fetched {Path.GetFileName(destPath)}");
         }
 

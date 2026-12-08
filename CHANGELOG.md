@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The download status shows every file downloading at once ("Downloading 2: A 40%, B 12%"). Before, it flipped between them, which looked like the install was stuck.
 - Game stores, groundwork for GOG: the installer now finds every Fallout 4 install (Steam libraries, GOG, the Bethesda launcher), names the store on the Setup page, lets you pick when there are several, and logs and reports the store. Steam installs install exactly as before. GOG is not supported yet: what a GOG install needs is listed in `docs/game-stores.md` and has to be tested on a real GOG copy.
 
 - BA2 archives are patched to version 8 at the end of every install, base list or add-on, with no button to press. Only the BA2s of the mods that run installed are looked at, and each file changed is recorded, so Home's "Undo BA2 patch" can put them back. The Home button is still there for installs made earlier.
