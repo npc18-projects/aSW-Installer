@@ -61,6 +61,15 @@ public partial class MainWindow
 
     private void OnAddonsFilter(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => RefreshAddons();
 
+    /// <summary>Official / Community switch: exactly one is on, like Wabbajack's list filter.</summary>
+    private void OnAddonsSource(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var community = sender == TglAddonsCommunity;
+        TglAddonsCommunity.IsChecked = community;
+        TglAddonsOfficial.IsChecked = !community;
+        RefreshAddons();
+    }
+
     /// <summary>Renders add-on cards, honoring the update and author filters.</summary>
     private bool _suppressAuthorChanged;
     private void RefreshAddons()
@@ -111,11 +120,12 @@ public partial class MainWindow
         var rows = cards
             .Where(a => selected == "All authors" || string.Equals(a.Author, selected, StringComparison.OrdinalIgnoreCase))
             .Where(a => TglAddonsUpdate.IsChecked != true || a.UpdateAvailable)
+            .Where(a => a.Community == (TglAddonsCommunity.IsChecked == true))
             .ToList();
         var listing = _cred != null && _liveAddons is null && _addonGrabbed; // still fetching the list
         TxtAddonsEmpty.Text = cards.Count == 0
             ? (listing ? "" : "No add-ons are available yet.")
-            : rows.Count == 0 ? "No add-ons match this filter." : "";
+            : rows.Count == 0 ? (TglAddonsCommunity.IsChecked == true && !cards.Any(c => c.Community) ? "No community add-ons yet." : "No add-ons match this filter.") : "";
         // one section per Discord forum tag (A-Z, "Other" last); no headings when there is only one group
         GridAddons.Children.Clear();
         var groups = rows.GroupBy(a => a.Category ?? "")

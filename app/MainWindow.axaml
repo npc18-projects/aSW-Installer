@@ -233,6 +233,8 @@
                 <StackPanel Orientation="Horizontal" Spacing="14">
                     <TextBlock Classes="h1">Add-Ons</TextBlock>
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <ToggleButton x:Name="TglAddonsOfficial" Classes="tab" IsChecked="True" Click="OnAddonsSource">Official</ToggleButton>
+                        <ToggleButton x:Name="TglAddonsCommunity" Classes="tab" Click="OnAddonsSource">Community</ToggleButton>
                         <ToggleButton x:Name="TglAddonsUpdate" Classes="tab" Click="OnAddonsFilter">Update available</ToggleButton>
                         <ComboBox x:Name="CmbAddonsAuthor" MinWidth="140" SelectionChanged="OnAddonsAuthorChanged"/>
                         <ComboBox x:Name="CmbAddonsSort" MinWidth="170" SelectedIndex="0" SelectionChanged="OnAddonsSortChanged">
