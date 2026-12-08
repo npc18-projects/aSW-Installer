@@ -440,6 +440,46 @@ AddonManifest Addon(List<ModEntry> mods, List<ModRule>? rules = null) => new() {
     finally { try { Directory.Delete(dir, true); } catch { } }
 }
 
+// ---- optional bundles: several optional mods as one row
+{
+    var dir = Path.Combine(Path.GetTempPath(), "asw-tests-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        Directory.CreateDirectory(dir);
+        string M(string name, int modId, int fileId, string md5, bool opt) =>
+            $$"""{"name":"{{name}}","version":"1","optional":{{(opt ? "true" : "false")}},"domainName":"fallout4","source":{"type":"nexus","modId":{{modId}},"fileId":{{fileId}},"md5":"{{md5}}","fileSize":1000},"phase":0}""";
+        var baseJson = Path.Combine(dir, "base.json");
+        File.WriteAllText(baseJson, $$"""{"info":{"name":"Base"},"mods":[{{string.Join(",",
+            M("Core", 1, 1, "c1", false), M("Tex 1", 500, 1, "t1", true), M("Tex 2", 500, 2, "t2", true),
+            M("Tex Patch", 600, 3, "p1", true), M("Solo", 700, 4, "s1", true), M("Required Tex", 500, 5, "r1", false))}}]}""");
+        var bundle = new OptionalBundle { Id = "tex", Name = "Texture bundle", Description = "All the textures.", NexusModIds = [500], Md5s = ["p1", "gone"] };
+        List<OptionalItem> Build() => OptionalCatalog.Build(dir, baseJson, _ => null, null, [bundle]);
+        var items = Build();
+        var row = items.Single(i => i.BundleId == "tex");
+        Check("bundle collapses its members by mod id and by md5 into one row, others stay separate",
+            row.ModCount == 3 && row.Bytes == 3000 && row.Instruction == "All the textures."
+            && items.Where(i => i.GroupId.Length == 0).Select(i => i.Name).Order().SequenceEqual(["Solo", "Texture bundle"]), J(items.Select(i => i.Name)));
+        Check("a required mod with a bundled mod id is not pulled in", row.Md5s.Count == 3 && !row.Md5s.Contains("r1"), J(row.Md5s));
+        Check("nothing installed: bundle is Available with every member in the job",
+            row.State == OptionState.Available && OptionalCatalog.Jobs([row]).Single().Md5s.OrderBy(x => x).SequenceEqual(["p1", "t1", "t2"]));
+        // partial install: Tex 1 is on disk
+        Directory.CreateDirectory(Path.Combine(dir, "mods", "A Storywealth - Tex 1"));
+        var part = Build().Single(i => i.BundleId == "tex");
+        Check("partial install: still Available, the job holds only the missing md5s",
+            part.State == OptionState.Available && OptionalCatalog.Jobs([part]).Single().Md5s.OrderBy(x => x).SequenceEqual(["p1", "t2"]), J(part.Md5s));
+        Directory.CreateDirectory(Path.Combine(dir, "mods", "A Storywealth - Tex 2"));
+        Directory.CreateDirectory(Path.Combine(dir, "mods", "A Storywealth - Tex Patch"));
+        var done = Build().Single(i => i.BundleId == "tex");
+        Check("every member installed: bundle is Installed and makes no job", done.State == OptionState.Installed && OptionalCatalog.Jobs([done]).Count == 0);
+        Check("a bundle with no member in the collection is not shown",
+            !OptionalCatalog.Build(dir, baseJson, _ => null, null, [new OptionalBundle { Id = "x", Name = "X", NexusModIds = [999] }]).Any(i => i.BundleId == "x"));
+        var old = OptionalGroups.Parse("""{"Schema":1,"AddonId":"a","Groups":[{"Id":"g","Name":"G"}]}""");
+        Check("a file without Bundles still loads", old.Groups.Count == 1 && old.Bundles.Count == 0);
+        Check("the shipped base file has the Luxor bundle", OptionalGroups.LoadBundles("a-storywealth").Any(b => b.Id == "luxor-hd-2k" && b.NexusModIds.Contains(65720) && b.Md5s.Count == 2));
+    }
+    finally { try { Directory.Delete(dir, true); } catch { } }
+}
+
 // ---- the install name is the folder name (a name with ".." used to differ, so MO2 never saw the mod in modlist.txt)
 {
     var dir = Path.Combine(Path.GetTempPath(), "asw-tests-" + Guid.NewGuid().ToString("N"));

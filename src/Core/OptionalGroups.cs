@@ -9,6 +9,20 @@ public sealed class OptionalGroupsFile
     public int Schema { get; set; } = 1;
     public string AddonId { get; set; } = "";
     public List<OptionalGroup> Groups { get; set; } = [];
+    /// <summary>Optional mods shown as one row on the Optional tab; absent in older files.</summary>
+    public List<OptionalBundle> Bundles { get; set; } = [];
+}
+
+/// <summary>Several optional mods of this file's source that the Optional tab shows, and installs, as one row.</summary>
+public sealed class OptionalBundle
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    /// <summary>Every optional mod with one of these Nexus mod ids belongs to the bundle.</summary>
+    public List<int> NexusModIds { get; set; } = [];
+    /// <summary>Single files that belong to it, by md5.</summary>
+    public List<string> Md5s { get; set; } = [];
 }
 
 public sealed class OptionalGroup
@@ -33,20 +47,27 @@ public static class OptionalGroups
         File.WriteAllText(path, JsonSerializer.Serialize(file, Json), new System.Text.UTF8Encoding(false));
 
     /// <summary>The groups shipped for an addon id (override file next to the app, else embedded). Empty when none ship.</summary>
-    public static List<OptionalGroup> Load(string addonId)
+    public static List<OptionalGroup> Load(string addonId) => LoadFile(addonId).Groups;
+
+    /// <summary>The bundles shipped for an addon id. Empty when none ship.</summary>
+    public static List<OptionalBundle> LoadBundles(string addonId) => LoadFile(addonId).Bundles;
+
+    public static OptionalGroupsFile Parse(string json) =>
+        JsonSerializer.Deserialize<OptionalGroupsFile>(json, Json) ?? new();
+
+    private static OptionalGroupsFile LoadFile(string addonId)
     {
         try
         {
             var local = Path.Combine(AppContext.BaseDirectory, "order", addonId + ".optional.json");
-            if (File.Exists(local))
-                return JsonSerializer.Deserialize<OptionalGroupsFile>(File.ReadAllText(local), Json)?.Groups ?? [];
+            if (File.Exists(local)) return Parse(File.ReadAllText(local));
             var asm = typeof(OptionalGroups).Assembly;
             var res = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith(addonId + ".optional.json", StringComparison.OrdinalIgnoreCase));
-            if (res is null) return [];
+            if (res is null) return new();
             using var s = asm.GetManifestResourceStream(res)!;
-            return JsonSerializer.Deserialize<OptionalGroupsFile>(s, Json)?.Groups ?? [];
+            return JsonSerializer.Deserialize<OptionalGroupsFile>(s, Json) ?? new();
         }
-        catch { return []; }
+        catch { return new(); }
     }
 
     /// <summary>Group ids selected by default.</summary>

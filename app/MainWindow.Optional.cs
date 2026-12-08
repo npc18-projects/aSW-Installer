@@ -73,7 +73,7 @@ public partial class MainWindow
             PanelOptTab.Children.Add(expander);
             foreach (var it in src)
             {
-                var label = it.GroupId.Length > 0 ? $"{it.Name}  ·  {it.ModCount} mods, {SizeText(it.Bytes)}"
+                var label = it.GroupId.Length > 0 || it.BundleId.Length > 0 ? $"{it.Name}  ·  {it.ModCount} mods, {SizeText(it.Bytes)}"
                     : it.Bytes > 0 ? $"{it.Name}  ·  {SizeText(it.Bytes)}" : it.Name;
                 var box = new CheckBox { Content = label, IsChecked = it.State == OptionState.Installed, IsEnabled = it.State == OptionState.Available };
                 box.IsCheckedChanged += (_, _) => UpdateOptSummary();
@@ -82,7 +82,7 @@ public partial class MainWindow
                 var row = new StackPanel { Opacity = it.State == OptionState.NotApplicable ? 0.45 : 1 };
                 if (it.State == OptionState.Installed && it.GroupId.Length == 0 && it.Md5.Length > 0)
                 {
-                    // an installed option can be taken out again (two clicks: Remove, then Sure?)
+                    // (not for group or bundle rows: their Md5 is empty) an installed option can be taken out again (two clicks: Remove, then Sure?)
                     var line = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
                     var rm = new Button { Content = "Remove", Classes = { "danger" }, FontSize = 12, Padding = new Avalonia.Thickness(12, 3), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
                     var item = it;

@@ -23,6 +23,7 @@ A finished install has no disabled mods and no disabled plugins, and the Install
 
 - Done in the next build: Install health checks mod folders. A file conflict scan was built and taken off the Home page again: a curated list overlaps by design, MO2 already shows conflicts, and it only confused people who play the collection (the code is kept for curator tools). Still to do: reading each mod's requirements.
 - Profiles: male, female, and no-SS2. Needs the add-on curators to say which mods belong to which profile.
+- Curator tools (`experimental/mo2-plugin`): when publishing an update, let the curator bundle optional mods into one row on the Optional page (for example all of Luxor's 2k files plus their patches). The installer already reads bundles from `Bundles` in `src/Core/Data/a-storywealth.optional.json` (by Nexus mod id or md5); the tool only has to write that list.
 - Fixes after an install, from a list shipped inside the app (`src/Core/Data/fixes.json`): an INI value, a plugin switched on, a file moved aside. Built, with an empty list. The installer never runs a program.
 
 ## Maybe

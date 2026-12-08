@@ -23,6 +23,10 @@ public sealed class OptionalItem
     public string InstallAs { get; init; } = "";
     /// <summary>md5 of the mod; empty for a group row.</summary>
     public string Md5 { get; init; } = "";
+    /// <summary>md5s an install of this row adds: the mod's own md5, or a bundle's members that are not installed yet.</summary>
+    public List<string> Md5s { get; init; } = [];
+    /// <summary>Set for a bundle row (several optional mods shown as one).</summary>
+    public string BundleId { get; init; } = "";
     /// <summary>Set for a base group row.</summary>
     public string GroupId { get; init; } = "";
 }
@@ -38,13 +42,14 @@ public static class OptionalCatalog
     /// <param name="baseJson">The base list's collection.json.</param>
     /// <param name="addonJson">collection.json of an installed add-on (instance copy, else cache); null when it cannot be found.</param>
     /// <param name="addonName">Display name for an add-on slug that may not be installed.</param>
-    public static List<OptionalItem> Build(string instanceDir, string baseJson, Func<InstalledAddon, string?> addonJson, Func<string, string>? addonName = null)
+    public static List<OptionalItem> Build(string instanceDir, string baseJson, Func<InstalledAddon, string?> addonJson, Func<string, string>? addonName = null, List<OptionalBundle>? bundles = null)
     {
         addonName ??= AddonOptions.NameOf;
         var registry = AddonRegistry.Load(instanceDir);
         var installedIds = new HashSet<string>(registry.Addons.Select(a => a.Id), StringComparer.OrdinalIgnoreCase);
         var curated = AddonOptions.Load();
         var groups = OptionalGroups.Load(BaseAddonId);
+        bundles ??= OptionalGroups.LoadBundles(BaseAddonId);
         var baseGroups = registry.BaseGroups ?? OptionalGroups.Defaults(groups);
         var items = new List<OptionalItem>();
 
@@ -80,7 +85,7 @@ public static class OptionalCatalog
             {
                 SourceId = sourceId, SourceName = sourceName, SourceJson = json,
                 Name = string.IsNullOrWhiteSpace(m.DisplayName) ? m.InstallAs : m.DisplayName,
-                Bytes = m.Nexus?.FileSize ?? 0, Md5 = m.Nexus?.Md5 ?? "", InstallAs = Folder(m),
+                Bytes = m.Nexus?.FileSize ?? 0, Md5 = m.Nexus?.Md5 ?? "", Md5s = m.Nexus?.Md5 is { Length: > 0 } h1 ? [h1] : [], InstallAs = Folder(m),
                 Instruction = note, State = state, Reason = reason,
             };
         }
@@ -99,7 +104,26 @@ public static class OptionalCatalog
                 State = baseGroups.Contains(g.Id, StringComparer.OrdinalIgnoreCase) ? OptionState.Installed : OptionState.Available,
             });
         }
-        foreach (var m in baseMods.Where(m => m.IsOptional)) items.Add(Row(BaseId, "A StoryWealth", baseJson, m));
+        // bundles: optional mods matched by Nexus mod id or md5 collapse into one row
+        var bundled = new HashSet<ModEntry>();
+        foreach (var b in bundles)
+        {
+            var ids = new HashSet<int>(b.NexusModIds);
+            var hashes = new HashSet<string>(b.Md5s, StringComparer.OrdinalIgnoreCase);
+            var members = baseMods.Where(m => m.IsOptional && !bundled.Contains(m)
+                && ((m.Nexus is { } nx && ids.Contains(nx.ModId)) || (m.Nexus?.Md5 is { Length: > 0 } h && hashes.Contains(h)))).ToList();
+            if (members.Count == 0) continue;
+            bundled.UnionWith(members);
+            var missing = members.Where(m => !OnDisk(m)).ToList();
+            items.Add(new OptionalItem
+            {
+                SourceId = BaseId, SourceName = "A StoryWealth", SourceJson = baseJson, Name = b.Name, BundleId = b.Id,
+                Bytes = members.Sum(m => m.Nexus?.FileSize ?? 0), ModCount = members.Count, Instruction = b.Description,
+                Md5s = missing.Where(m => m.Nexus?.Md5 is { Length: > 0 }).Select(m => m.Nexus!.Md5!).ToList(),
+                State = missing.Count == 0 ? OptionState.Installed : OptionState.Available,
+            });
+        }
+        foreach (var m in baseMods.Where(m => m.IsOptional && !bundled.Contains(m))) items.Add(Row(BaseId, "A StoryWealth", baseJson, m));
 
         // ---- installed add-ons only
         foreach (var a in registry.Addons)
@@ -121,7 +145,7 @@ public static class OptionalCatalog
         {
             var first = g.First();
             jobs.Add(new OptionalJob(g.Key, first.SourceName, first.SourceJson,
-                g.Where(i => i.Md5.Length > 0).Select(i => i.Md5).ToList(),
+                g.SelectMany(i => i.Md5s).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
                 g.Where(i => i.GroupId.Length > 0).Select(i => i.GroupId).ToList()));
         }
         return jobs;

@@ -286,5 +286,17 @@
       "Source": "the collection\u0027s own optional mods",
       "Mods": []
     }
+  ],
+  "Bundles": [
+    {
+      "Id": "luxor-hd-2k",
+      "Name": "Fallout 4 HD Overhaul 2k (Luxor)",
+      "Description": "Luxor's 2k texture overhaul with its DLC packs and the patches that go with it.",
+      "NexusModIds": [ 65720 ],
+      "Md5s": [
+        "11f05ba6ffd8b9c4a6af6cb8fb80bbea",
+        "6b248a983d758690b2fcbfa8ecf5e9ad"
+      ]
+    }
   ]
 }
