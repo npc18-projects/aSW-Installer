@@ -4,7 +4,7 @@ using AStoryWealth.NexusApi;
 namespace AStoryWealth.Core;
 
 /// <summary>
-/// Auto-discovers aSW add-ons: the Discord forum list (published by the sync Action) decides what shows and in which group;
+/// Auto-discovers aSW add-ons: the Discord forum lists (published by the sync Action) decides what shows and in which group;
 /// the collections themselves come from Nexus (the base collection is left out).
 /// A collection's own list of mods is only fetched when someone installs it.
 /// </summary>
@@ -39,7 +39,7 @@ public static class AddonGrabber
     }
 
     /// <summary>One entry of the add-on list the Discord sync publishes (addons.json).</summary>
-    public sealed record DiscordAddon(string Slug, string Group, bool Unofficial, bool Verified);
+    public sealed record DiscordAddon(string Slug, string Group, bool Community, bool Approved);
 
     /// <summary>Reads addons.json. Null when it is not a usable list (bad JSON, wrong shape, no entries).</summary>
     public static List<DiscordAddon>? ParseDiscordList(string json)
@@ -52,43 +52,61 @@ public static class AddonGrabber
             foreach (var a in arr.EnumerateArray())
             {
                 if (!a.TryGetProperty("slug", out var sl) || sl.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(sl.GetString())) continue;
+                a.TryGetProperty("source", out var sr);
                 var group = a.TryGetProperty("group", out var g) && g.ValueKind == JsonValueKind.String ? g.GetString() ?? "" : "";
                 bool B(string n) => a.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.True;
-                list.Add(new DiscordAddon(sl.GetString()!, string.IsNullOrWhiteSpace(group) ? "Other" : group, B("unofficial"), B("verified")));
+                list.Add(new DiscordAddon(sl.GetString()!, string.IsNullOrWhiteSpace(group) ? "Other" : group, sr.ValueKind == JsonValueKind.String && sr.GetString() == "community", B("approved")));
             }
             return list.Count > 0 ? list : null;
         }
         catch (JsonException) { return null; }
     }
 
-    /// <summary>What the Discord list makes of the team listing: team collections to keep, community slugs to fetch, community slugs dropped.</summary>
-    public sealed record MergePlan(List<NexusApiClient.UserCollection> Kept, List<string> ExtraSlugs, List<string> Dropped);
+    /// <summary>A listed slug the team listing doesn't have: fetched by slug, then given its group and flags.</summary>
+    public sealed record ExtraSlug(string Slug, string Group, bool Community, bool NotListed);
+
+    /// <summary>What the Discord list makes of the team listing: collections found in it, slugs to fetch by slug, slugs dropped.</summary>
+    public sealed record MergePlan(List<NexusApiClient.UserCollection> Kept, List<ExtraSlug> Extras, List<string> Dropped);
 
     /// <summary>
-    /// Pure merge, no network. A team collection is kept when its slug is on the list (no tag needed). Any other slug is a
-    /// community add-on: wanted only when a moderator verified it, otherwise dropped (and never requested from Nexus).
-    /// The base slug is always left out. With no list (null) every team collection is kept, ungrouped.
+    /// Pure merge, no network. Listed = every official entry plus community entries a moderator approved; who owns the collection
+    /// doesn't matter (the team listing is only a cheap way to get the data, the rest is fetched by slug). An add-on the user has
+    /// installed stays listed even when it would be dropped or is gone from the forums, marked NotListed. The base slug is always
+    /// left out. With no list (null) every team collection is kept, ungrouped, plus installed ones the team listing lacks.
     /// </summary>
-    public static MergePlan Plan(IReadOnlyList<DiscordAddon>? list, IReadOnlyList<NexusApiClient.UserCollection> team)
+    public static MergePlan Plan(IReadOnlyList<DiscordAddon>? list, IReadOnlyList<NexusApiClient.UserCollection> team, IEnumerable<string> installed)
     {
-        if (list is null) return new MergePlan(team.Where(c => c.Slug != CollectionSync.BaseSlug).ToList(), [], []); // no Discord list: today's behaviour
         var byTeam = team.Where(c => c.Slug != CollectionSync.BaseSlug).ToDictionary(c => c.Slug, StringComparer.OrdinalIgnoreCase);
+        var have = new HashSet<string>(installed.Where(s => s != CollectionSync.BaseSlug), StringComparer.OrdinalIgnoreCase);
         var kept = new List<NexusApiClient.UserCollection>();
-        var extras = new List<string>();
+        var extras = new List<ExtraSlug>();
         var dropped = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void Add(string slug, string? group, bool community, bool notListed)
+        {
+            seen.Add(slug);
+            if (byTeam.TryGetValue(slug, out var c)) kept.Add(c with { Category = group, Community = community, NotListed = notListed });
+            else extras.Add(new ExtraSlug(slug, group ?? "", community, notListed));
+        }
+        if (list is null)
+        {
+            foreach (var c in byTeam.Values) Add(c.Slug, null, false, false);
+            foreach (var s in have.Where(s => !byTeam.ContainsKey(s))) Add(s, null, false, false);
+            return new MergePlan(kept, extras, dropped);
+        }
         foreach (var d in list)
         {
-            if (d.Slug == CollectionSync.BaseSlug || !seen.Add(d.Slug)) continue;
-            if (byTeam.TryGetValue(d.Slug, out var c)) kept.Add(Tag(c, d));
-            else if (d.Verified) extras.Add(d.Slug);
-            else dropped.Add(d.Slug);
+            if (d.Slug == CollectionSync.BaseSlug || seen.Contains(d.Slug)) continue;
+            if (!d.Community || d.Approved) Add(d.Slug, d.Group, d.Community, false);
+            else if (have.Contains(d.Slug)) Add(d.Slug, d.Group, true, true);
+            else { seen.Add(d.Slug); dropped.Add(d.Slug); }
         }
+        foreach (var s in have.Where(s => !seen.Contains(s))) Add(s, "Other", false, true); // post gone from both forums
         return new MergePlan(kept, extras, dropped);
     }
 
-    /// <summary>Puts the Discord group and Unofficial flag on a collection.</summary>
-    public static NexusApiClient.UserCollection Tag(NexusApiClient.UserCollection c, DiscordAddon d) => c with { Category = d.Group, Unofficial = d.Unofficial };
+    /// <summary>Puts the group and flags of an extra on the collection fetched for it.</summary>
+    public static NexusApiClient.UserCollection Tag(NexusApiClient.UserCollection c, ExtraSlug e) => c with { Category = e.Group, Community = e.Community, NotListed = e.NotListed };
 
     /// <summary>The Discord list: the saved copy while it is under an hour old, else a fresh download, else the saved copy. Null if there never was one.</summary>
     private static async Task<List<DiscordAddon>?> LoadDiscordListAsync(bool refresh, CancellationToken ct)
@@ -114,8 +132,8 @@ public static class AddonGrabber
 
     /// <summary>
     /// Lists the add-ons straight from GraphQL — no archive downloads (base slug excluded).
-    /// The Discord forum list decides which collections show and in which group. Team collections come from one query for
-    /// all team accounts; verified community ones are fetched by slug (collectionsV2 has no slug filter). With no Discord
+    /// The Discord forum lists (official, plus approved community posts) decide which collections show and in which group.
+    /// Team collections come from one query for all team accounts; other listed ones are fetched by slug (collectionsV2 has no slug filter). With no Discord
     /// list at all it falls back to every team collection. Member ids, the team listing and the extras are kept for an hour
     /// so reopening the app doesn't ask Nexus again. Manifests are only fetched when an add-on installs.
     /// </summary>
@@ -152,15 +170,14 @@ public static class AddonGrabber
             SaveCache(cache);
         }
 
-        var plan = Plan(discord, team);
-        if (discord is null)
-        {
-            Report("No Discord add-on list available; showing every team collection.");
-            return plan.Kept;
-        }
-        foreach (var s in plan.Dropped) InstallLog.Info("addons", $"{s}: community add-on without the Verified tag, not listed.");
-        var extras = (cache.Extras ?? []).Where(e => plan.ExtraSlugs.Contains(e.Slug, StringComparer.OrdinalIgnoreCase)).ToList();
-        var missing = plan.ExtraSlugs.Where(s => !extras.Any(e => string.Equals(e.Slug, s, StringComparison.OrdinalIgnoreCase))).ToList();
+        var dir = InstallState.GetInstallDir();
+        var installed = dir is null ? [] : AddonRegistry.Load(dir).Addons.Select(x => x.Id).ToList();
+        var plan = Plan(discord, team, installed);
+        if (discord is null) Report("No Discord add-on list available; showing every team collection.");
+        foreach (var s in plan.Dropped) InstallLog.Info("addons", $"{s}: community add-on without the approval tag, not listed.");
+        var slugs = plan.Extras.Select(e => e.Slug).ToList();
+        var extras = (cache.Extras ?? []).Where(e => slugs.Contains(e.Slug, StringComparer.OrdinalIgnoreCase)).ToList();
+        var missing = slugs.Where(s => !extras.Any(e => string.Equals(e.Slug, s, StringComparison.OrdinalIgnoreCase))).ToList();
         foreach (var slug in missing)
         {
             try { extras.Add(await api.GetUserCollectionAsync(slug, ct: ct)); }
@@ -169,8 +186,8 @@ public static class AddonGrabber
         if (missing.Count > 0) SaveCache(cache with { Extras = extras });
         var result = plan.Kept.ToList();
         foreach (var e in extras)
-            if (discord.FirstOrDefault(d => string.Equals(d.Slug, e.Slug, StringComparison.OrdinalIgnoreCase)) is { } d) result.Add(Tag(e, d));
-        Report($"{result.Count} add-ons from the Discord list ({plan.Kept.Count} team, {result.Count - plan.Kept.Count} community).");
+            if (plan.Extras.FirstOrDefault(x => string.Equals(x.Slug, e.Slug, StringComparison.OrdinalIgnoreCase)) is { } x) result.Add(Tag(e, x));
+        Report($"{result.Count} add-ons ({plan.Kept.Count} from the team listing, {result.Count - plan.Kept.Count} fetched by slug).");
         return result;
     }
 }

@@ -97,7 +97,7 @@ public sealed class NexusApiClient : IDisposable
 
     /// <summary>All published collections on a game domain owned by one user (resolved by name).</summary>
     public sealed record UserCollection(string Slug, string Name, string Author, int LatestRevision, string Summary, string TileImageUrl, string HeaderImageUrl,
-        CollectionStats? Stats = null, string? Category = null, bool Unofficial = false);
+        CollectionStats? Stats = null, string? Category = null, bool Community = false, bool NotListed = false);
 
     /// <summary>What Nexus publishes about a collection: popularity of the collection and size/mod count of its latest revision.</summary>
     public sealed record CollectionStats(long Endorsements, long TotalDownloads, long UniqueDownloads, double RatingPercent, long RatingCount,

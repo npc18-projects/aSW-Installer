@@ -1,7 +1,1 @@
-{"threads":[
- {"id":"100","parent_id":"2","name":"Visual Overhaul","applied_tags":["t3","t1"]},
- {"id":"101","parent_id":"2","name":"Weapons Pack","applied_tags":["t4","t5","t2"]},
- {"id":"102","parent_id":"2","name":"Question about installing","applied_tags":[]},
- {"id":"103","parent_id":"2","name":"Visual Overhaul (repost)","applied_tags":["t1"]},
- {"id":"104","parent_id":"999","name":"Other channel post","applied_tags":[]}
-]}
+{"threads": [{"id": "100", "parent_id": "2", "name": "Visual Overhaul", "applied_tags": ["t3", "t1"]}, {"id": "102", "parent_id": "2", "name": "Question about installing", "applied_tags": []}, {"id": "103", "parent_id": "2", "name": "Visual Overhaul (repost)", "applied_tags": ["t1"]}, {"id": "201", "parent_id": "3", "name": "Cool Weapons", "applied_tags": ["c4", "c3", "c2"]}, {"id": "202", "parent_id": "3", "name": "Unreviewed Skins", "applied_tags": ["c1"]}, {"id": "203", "parent_id": "3", "name": "Same as official", "applied_tags": ["c3", "c1"]}, {"id": "104", "parent_id": "999", "name": "Other channel post", "applied_tags": []}]}

@@ -80,7 +80,7 @@ public partial class MainWindow
                 var update = haveRev is { Length: > 0 } && int.TryParse(haveRev.TrimStart('r'), out var hr) && hr < c.LatestRevision;
                 return new AddonCard(c.Slug, c.Name, c.Author, $"r{c.LatestRevision}", update, string.IsNullOrWhiteSpace(c.HeaderImageUrl) ? c.TileImageUrl : c.HeaderImageUrl,
                     have.ContainsKey(c.Slug) ? (haveRev is { Length: > 0 } ? haveRev : "installed") : null, c.Stats,
-                    string.IsNullOrWhiteSpace(c.Category) ? "Other" : c.Category, c.Unofficial);
+                    string.IsNullOrWhiteSpace(c.Category) ? "Other" : c.Category, c.Community, c.NotListed);
             }).ToList();
         }
         else
@@ -137,7 +137,7 @@ public partial class MainWindow
     }
 
     private sealed record AddonCard(string Slug, string Name, string Author, string Version, bool UpdateAvailable, string HeaderImageUrl, string? InstalledRev = null,
-        NexusApiClient.CollectionStats? Stats = null, string? Category = null, bool Unofficial = false);
+        NexusApiClient.CollectionStats? Stats = null, string? Category = null, bool Community = false, bool NotListed = false);
 
     /// <summary>Cards share the page width: as many columns as fit at about 380 px, stretched to fill.</summary>
     private void OnAddonsSizeChanged(object? sender, SizeChangedEventArgs e) => ResizeAddonCards();
@@ -423,17 +423,20 @@ public partial class MainWindow
                     Foreground = new SolidColorBrush(Color.Parse(c.UpdateAvailable ? "#2B2113" : "#FFFFFF"))
                 }
             });
-        if (c.Unofficial)
-            panel.Children.Add(new Border
-            {
-                Background = new SolidColorBrush(Color.Parse("#3A4150")),
-                CornerRadius = new Avalonia.CornerRadius(12),
-                Padding = new Avalonia.Thickness(10, 4),
-                Margin = new Avalonia.Thickness(10, 10, 0, 0),
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
-                Child = new TextBlock { Text = "Unofficial", FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#FFFFFF")) }
-            });
+        if (c.Community || c.NotListed)
+        {
+            var pills = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 6, Margin = new Avalonia.Thickness(10, 10, 0, 0),
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
+            foreach (var label in new[] { c.Community ? "Community" : null, c.NotListed ? "Not listed" : null }.OfType<string>())
+                pills.Children.Add(new Border
+                {
+                    Background = new SolidColorBrush(Color.Parse("#3A4150")),
+                    CornerRadius = new Avalonia.CornerRadius(12),
+                    Padding = new Avalonia.Thickness(10, 4),
+                    Child = new TextBlock { Text = label, FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#FFFFFF")) }
+                });
+            panel.Children.Add(pills);
+        }
         var card = new Border
         {
             Classes = { "card" },

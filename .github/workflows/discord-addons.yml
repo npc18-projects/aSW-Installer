@@ -31,7 +31,9 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_GUILD_ID: ${{ vars.DISCORD_GUILD_ID || secrets.DISCORD_GUILD_ID }}
-          DISCORD_FORUM_ID: ${{ vars.DISCORD_FORUM_ID || secrets.DISCORD_FORUM_ID }}
+          DISCORD_OFFICIAL_FORUM_ID: ${{ vars.DISCORD_OFFICIAL_FORUM_ID || secrets.DISCORD_OFFICIAL_FORUM_ID }}
+          DISCORD_COMMUNITY_FORUM_ID: ${{ vars.DISCORD_COMMUNITY_FORUM_ID || secrets.DISCORD_COMMUNITY_FORUM_ID }}
+          DISCORD_APPROVED_TAG: ${{ vars.DISCORD_APPROVED_TAG || secrets.DISCORD_APPROVED_TAG }}
         run: python3 tools/discord-addons/sync.py --out data/addons.json
 
       - name: Commit and push if changed

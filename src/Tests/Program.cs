@@ -1899,37 +1899,47 @@ foreach (var sample in FindSamples())
 {
     var json = """
         {"schema":1,"updatedUtc":"x","addons":[
-          {"slug":"team1","group":"Visual","unofficial":false,"verified":false},
-          {"slug":"team2","group":"Gameplay","unofficial":true,"verified":false},
-          {"slug":"comm1","group":"Visual","unofficial":false,"verified":true},
-          {"slug":"comm2","group":"Visual","unofficial":false,"verified":false},
-          {"slug":"team1","group":"Other"},
+          {"slug":"offteam","group":"Visual","source":"official","approved":false},
+          {"slug":"offother","group":"Gameplay","source":"official","approved":false},
+          {"slug":"commok","group":"Visual","source":"community","approved":true},
+          {"slug":"commno","group":"Visual","source":"community","approved":false},
+          {"slug":"offteam","group":"Other","source":"community","approved":true},
           {"slug":"","group":"x"},
           {"slug":"nogroup"}
         ]}
         """;
     var list = AddonGrabber.ParseDiscordList(json)!;
     Check("discord list: entries parsed, empty slug skipped", list.Count == 6, list.Count.ToString());
-    Check("discord list: fields read", list[1] is { Slug: "team2", Group: "Gameplay", Unofficial: true, Verified: false } && list[2].Verified);
-    Check("discord list: missing group becomes Other", list[5].Group == "Other");
+    Check("discord list: fields read", list[1] is { Slug: "offother", Group: "Gameplay", Community: false, Approved: false } && list[2] is { Community: true, Approved: true });
+    Check("discord list: missing group becomes Other, missing source is official", list[5] is { Group: "Other", Community: false });
     Check("discord list: bad JSON is null", AddonGrabber.ParseDiscordList("{nope") is null);
     Check("discord list: no addons array is null", AddonGrabber.ParseDiscordList("{\"schema\":1}") is null);
     Check("discord list: empty list is null", AddonGrabber.ParseDiscordList("{\"addons\":[]}") is null);
 
     NexusApiClient.UserCollection T(string slug) => new(slug, slug, "someone", 1, "", "", "");
-    var team = new[] { T("team1"), T("team2"), T("team3"), T(CollectionSync.BaseSlug) };
-    var plan = AddonGrabber.Plan(list, team);
-    Check("merge: team add-ons on the list are kept, tag not needed", J(plan.Kept.Select(c => c.Slug)) == "team1 | team2", J(plan.Kept.Select(c => c.Slug)));
-    Check("merge: groups and Unofficial carried", plan.Kept[0].Category == "Visual" && !plan.Kept[0].Unofficial && plan.Kept[1].Category == "Gameplay" && plan.Kept[1].Unofficial);
-    Check("merge: team add-on missing from the list is not shown", plan.Kept.All(c => c.Slug != "team3"));
-    Check("merge: verified community add-on is fetched", plan.ExtraSlugs.Contains("comm1"));
-    Check("merge: unverified community add-on is dropped and not fetched", plan.Dropped.Contains("comm2") && !plan.ExtraSlugs.Contains("comm2"), J(plan.ExtraSlugs));
-    Check("merge: only the verified community slug is requested", J(plan.ExtraSlugs) == "comm1", J(plan.ExtraSlugs));
-    var withBase = AddonGrabber.Plan([new("team1", "Visual", false, true), new(CollectionSync.BaseSlug, "Visual", false, true)], team);
-    Check("merge: base slug never listed or fetched", withBase.Kept.Count == 1 && withBase.ExtraSlugs.Count == 0 && withBase.Dropped.Count == 0);
-    var none = AddonGrabber.Plan(null, team);
-    Check("no list: every team collection, ungrouped, base left out", J(none.Kept.Select(c => c.Slug)) == "team1 | team2 | team3" && none.Kept.All(c => c.Category is null) && none.ExtraSlugs.Count == 0);
-    Check("merge: team add-on that is unverified is still listed", AddonGrabber.Plan([new("team1", "Visual", false, false)], team).Kept.Count == 1);
+    var team = new[] { T("offteam"), T("teamonly"), T("commok"), T(CollectionSync.BaseSlug) };
+    string[] none = [];
+    string Slugs(IEnumerable<string> x) => J(x.OrderBy(v => v, StringComparer.Ordinal));
+    var plan = AddonGrabber.Plan(list, team, none);
+    Check("merge: official owned by the team is listed from the team listing", plan.Kept.Any(c => c.Slug == "offteam") && plan.Extras.All(e => e.Slug != "offteam"));
+    Check("merge: official not owned by the team is listed and fetched by slug", plan.Extras.Any(e => e is { Slug: "offother", Group: "Gameplay", Community: false, NotListed: false }));
+    Check("merge: approved community is listed (team-owned data reused) and flagged Community", plan.Kept.Any(c => c is { Slug: "commok", Community: true, Category: "Visual" }));
+    Check("merge: unapproved community is dropped and not fetched", plan.Dropped.Contains("commno") && plan.Extras.All(e => e.Slug != "commno") && plan.Kept.All(c => c.Slug != "commno"));
+    Check("merge: a slug in both forums is listed once, as official", plan.Kept.Count(c => c.Slug == "offteam") == 1 && plan.Kept.First(c => c.Slug == "offteam") is { Community: false, Category: "Visual" });
+    Check("merge: team collection in neither forum is not listed", plan.Kept.All(c => c.Slug != "teamonly"));
+    Check("merge: base slug never listed or fetched", plan.Kept.All(c => c.Slug != CollectionSync.BaseSlug) && AddonGrabber.Plan([new("b", "x", false, false), new(CollectionSync.BaseSlug, "x", false, false)], team, [CollectionSync.BaseSlug]).Extras.Count == 1);
+    Check("merge: nothing installed means nothing marked Not listed", plan.Kept.All(c => !c.NotListed) && plan.Extras.All(e => !e.NotListed));
+
+    var keep = AddonGrabber.Plan(list, team, ["commno", "gone1", "teamonly"]);
+    Check("installed: unapproved community stays, marked, keeps its group and Community", keep.Extras.Any(e => e is { Slug: "commno", Group: "Visual", Community: true, NotListed: true }) && !keep.Dropped.Contains("commno"));
+    Check("installed: post gone from both forums stays, group Other, marked, fetched", keep.Extras.Any(e => e is { Slug: "gone1", Group: "Other", NotListed: true }));
+    Check("installed: team collection no longer on any forum stays from the team listing, marked", keep.Kept.Any(c => c is { Slug: "teamonly", Category: "Other", NotListed: true }));
+    Check("not installed: gone post is gone", plan.Extras.All(e => e.Slug != "gone1") && plan.Kept.All(c => c.Slug != "gone1"));
+    Check("installed: a listed add-on is not marked", keep.Kept.Where(c => c.Slug is "offteam" or "commok").All(c => !c.NotListed));
+
+    var fb = AddonGrabber.Plan(null, team, ["offother"]);
+    Check("no list: every team collection, ungrouped, base left out", Slugs(fb.Kept.Select(c => c.Slug)) == "commok | offteam | teamonly" && fb.Kept.All(c => c.Category is null && !c.NotListed), Slugs(fb.Kept.Select(c => c.Slug)));
+    Check("no list: installed add-on outside the team listing is fetched and shown", fb.Extras.Count == 1 && fb.Extras[0].Slug == "offother" && !fb.Extras[0].NotListed && fb.Dropped.Count == 0);
 }
 
 Console.WriteLine(failed == 0 ? "\nall passed" : $"\n{failed} FAILED");
