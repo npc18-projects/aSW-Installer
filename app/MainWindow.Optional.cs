@@ -232,10 +232,9 @@ public partial class MainWindow
             try
             {
                 var sum = InstallHealth.Summary(dir);
-                var took = _runWatch.Elapsed;
-                var tookText = took.TotalHours >= 1 ? $"{(int)took.TotalHours} h {took.Minutes} min" : took.TotalMinutes >= 1 ? $"{(int)took.TotalMinutes} min" : "under a minute";
+                var tookText = InstallRunner.FormatDuration(_runWatch.Elapsed);
                 TxtDoneSummary.Text = $"{sum.Mods:N0} mods in your install ({sum.EnabledMods:N0} enabled)\n{sum.Plugins:N0} plugins ({sum.EnabledPlugins:N0} enabled)\n"
-                    + $"{sum.AddOns} add-on{(sum.AddOns == 1 ? "" : "s")} installed\nThis run took {tookText}\nInstalled in {dir}\nLog: {Path.Combine(dir, "install.log")}";
+                    + $"{sum.AddOns} add-on{(sum.AddOns == 1 ? "" : "s")} installed\nTime taken: {tookText}\nInstalled in {dir}\nLog: {Path.Combine(dir, "install.log")}";
             }
             catch { TxtDoneSummary.Text = $"Installed in {dir}"; }
             EnableNav();

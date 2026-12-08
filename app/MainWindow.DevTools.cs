@@ -98,7 +98,7 @@ public partial class MainWindow
                 if (i == 4)
                 {
                     TxtDone.Text = "All done! A StoryWealth is installed.\nPlay from the Home tab with Launch with F4SE.";
-                    TxtDoneSummary.Text = "1,129 mods in your install (1,129 enabled)\n1,024 plugins (1,023 enabled)\n2 add-ons installed\nThis run took 38 min\nInstalled in D:\\Games\\Modlists\\Fallout 4\\A Storywealth\nLog: D:\\Games\\Modlists\\Fallout 4\\A Storywealth\\install.log";
+                    TxtDoneSummary.Text = "1,129 mods in your install (1,129 enabled)\n1,024 plugins (1,023 enabled)\n2 add-ons installed\nTime taken: 38 min\nInstalled in D:\\Games\\Modlists\\Fallout 4\\A Storywealth\nLog: D:\\Games\\Modlists\\Fallout 4\\A Storywealth\\install.log";
                 }
                 if (i == 5) OnOpenDetail(null, new RoutedEventArgs());
                 ShowPage(i);

@@ -95,6 +95,7 @@ public sealed class InstallRunner
         IReadOnlyCollection<string>? optionalMods = null, (int W, int H)? gameResolution = null)
     {
         InstallLog.Init(instanceDir);
+        var runClock = System.Diagnostics.Stopwatch.StartNew();
         // Stop before anything is downloaded: an open Mod Organizer 2 rewrites modlist.txt and plugins.txt from its own memory when it
         // closes, which would undo the install (every new mod and plugin would come back switched off).
         if (OpenMo2For(instanceDir) is { } open)
@@ -713,6 +714,8 @@ if (numbered >= 1) dumpSignature = true;
         catch (Exception ex) { InstallLog.Warn("config", $"could not keep a copy of the collection list: {ex.Message}"); }
         InstallState.ClearResume();
         InstallLog.Info("done", $"install complete: {done}/{total} mods → {instanceDir}");
+        InstallLog.Info("done", $"time taken: {FormatDuration(runClock.Elapsed)} ({runClock.Elapsed:hh\\:mm\\:ss})"
+            + (resume is not null ? " for this session; time before the resume isn't counted" : ""));
         progress?.Report(new(done, total, "done", "install complete"));
     }
 
@@ -908,6 +911,10 @@ if (numbered >= 1) dumpSignature = true;
         }
         InstallLog.Info("game", $"stock game copy finished: {i} files");
     }
+
+    /// <summary>"1 h 12 min", "38 min" or "under a minute": the time an install took, for the done screen and the log.</summary>
+    public static string FormatDuration(TimeSpan t) =>
+        t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes} min" : t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes} min" : "under a minute";
 
     /// <summary>The one status line for all active downloads, in start order.</summary>
     public static string FormatDownloadLine(IReadOnlyList<(string Label, int Percent)> active) => active.Count switch
