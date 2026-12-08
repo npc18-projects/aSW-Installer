@@ -91,8 +91,13 @@ public static class OptionalGroups
                 foreach (var m in mods.Where(m => m.IsOptional)) excluded.Add(m.InstallAs);
             var md5 = new HashSet<string>(g.Mods.Where(x => x.Md5.Length > 0).Select(x => x.Md5), StringComparer.OrdinalIgnoreCase);
             var names = new HashSet<string>(g.Mods.Select(x => x.Name), StringComparer.OrdinalIgnoreCase);
+            // A revision can replace a group mod's file (new md5, new name). Match it by Nexus mod id, but only when that mod has one
+            // file in the collection: a mod with several files (Assorted Patches) is never pulled in whole.
+            var filesPerMod = mods.Where(m => m.Nexus is not null).GroupBy(m => m.Nexus!.ModId).ToDictionary(x => x.Key, x => x.Count());
+            var soleIds = g.Mods.Where(x => x.ModId is > 0).Select(x => x.ModId!.Value).ToHashSet();
             foreach (var m in mods)
-                if ((m.Nexus?.Md5 is { Length: > 0 } h && md5.Contains(h)) || names.Contains(m.InstallAs)) excluded.Add(m.InstallAs);
+                if ((m.Nexus?.Md5 is { Length: > 0 } h && md5.Contains(h)) || names.Contains(m.InstallAs)
+                    || (m.Nexus is { } nx && soleIds.Contains(nx.ModId) && filesPerMod[nx.ModId] == 1)) excluded.Add(m.InstallAs);
         }
         // the collection's own optional mods that no group claims stay skipped (nothing asked for them)
         var claimed = groups.Any(g => g.FromOptionalFlag);

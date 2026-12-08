@@ -183,6 +183,17 @@ AddonManifest Addon(List<ModEntry> mods, List<ModRule>? rules = null) => new() {
     Check("everything ticked leaves nothing out", nothing.Count == 0);
     var legacy = OptionalGroups.Excluded(all, [], []);
     Check("no shipped groups: only the collection's optional mods are skipped", J(legacy) == "Textures9", J(legacy));
+
+    // a revision replaces a group mod's file (new md5, new name): matched by Nexus mod id, unless that mod has several files
+    var ch2 = Mod("SS2 Chapter 2", 0, "new-md5"); ch2.Nexus!.ModId = 500;
+    var patchA = Mod("Assorted - SS2 bit", 0, "pa"); patchA.Nexus!.ModId = 600;
+    var patchB = Mod("Assorted - Other bit", 0, "pb-new"); patchB.Nexus!.ModId = 600;
+    var byId = new List<OptionalGroup> { new() { Id = "ss2", Name = "SS2", Mods = [
+        new OrderedMod { Md5 = "old-md5", Name = "Sim Settlements 2 - Chapter 2", ModId = 500 },
+        new OrderedMod { Md5 = "pa", Name = "Assorted - SS2 bit", ModId = 600 }] } };
+    var outById = OptionalGroups.Excluded([ch2, patchA, patchB, plain], byId, []);
+    Check("a replaced group file is still left out with its group", outById.Contains("SS2 Chapter 2"), J(outById));
+    Check("a multi-file mod is never pulled into the group whole", !outById.Contains("Assorted - Other bit") && outById.Contains("Assorted - SS2 bit"), J(outById));
 }
 
 // ---- free-account manual download: pick the right file out of the browser folder

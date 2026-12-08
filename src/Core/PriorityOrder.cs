@@ -31,6 +31,9 @@ public sealed class OrderedMod
 {
     public string Md5 { get; set; } = "";
     public string Name { get; set; } = "";
+    /// <summary>Nexus mod id, when known. Lets an optional group keep a mod whose file the collection replaced (new md5 and name).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? ModId { get; set; }
     /// <summary>Informational: the mod this one follows (a patch, BodySlide set or add-on sits right after what it requires).</summary>
     public string? Parent { get; set; }
 }

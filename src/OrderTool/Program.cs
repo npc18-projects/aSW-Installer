@@ -38,7 +38,7 @@ if (args.Length >= 1 && args[0] == "optional")
                 Id = "ss2", Name = "Sim Settlements 2", DefaultOn = true,
                 Description = "SS2, its chapters, add-on packs and compatibility patches. Untick it to play without Sim Settlements.",
                 Source = "A StoryWealth - DeSimulated 2 filter collection (nexus 4rfeex) + mods that need an SS2 plugin as a master",
-                Mods = ss2.Select(m => new OrderedMod { Md5 = m.Nexus?.Md5 ?? "", Name = m.InstallAs }).ToList(),
+                Mods = ss2.Select(m => new OrderedMod { Md5 = m.Nexus?.Md5 ?? "", Name = m.InstallAs, ModId = m.Nexus?.ModId }).ToList(),
             },
             new OptionalGroup
             {
