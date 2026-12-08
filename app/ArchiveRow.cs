@@ -7,5 +7,7 @@ public record ArchiveRow(string Name, string Size, long Bytes, string? Game = nu
     public long Uploader { get; set; }
     /// <summary>True when the uploader is the signed-in user: no Endorse button on their own mod.</summary>
     public bool Own { get; set; }
-    public bool CanEndorse => ModId > 0 && Game is not null && !Own;
+    /// <summary>True for the mod list of an add-on that is not installed yet: nothing to endorse until it was downloaded.</summary>
+    public bool NoEndorse { get; set; }
+    public bool CanEndorse => ModId > 0 && Game is not null && !Own && !NoEndorse;
 }

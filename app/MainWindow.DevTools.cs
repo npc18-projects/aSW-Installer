@@ -90,9 +90,18 @@ public partial class MainWindow
                 if (i == 6) { StartAddonGrab(); for (var tries = 0; tries < 60 && _liveAddons is null; tries++) await Task.Delay(500); await Task.Delay(1500); }
                 if (i == 8)
                 {
-                    var c0 = _liveAddons?.FirstOrDefault(c => c.Slug == "vq4q7d") ?? _liveAddons?.FirstOrDefault();
+                    var c0 = Environment.GetEnvironmentVariable("ASW_UI_SAMPLE") == "1" ? null : _liveAddons?.FirstOrDefault(c => c.Slug == "vq4q7d") ?? _liveAddons?.FirstOrDefault();   // ASW_UI_SAMPLE=1: the built-in sample add-on
                     if (c0 is not null) ShowAddonDetail(new AddonCard(c0.Slug, c0.Name, c0.Author, $"r{c0.LatestRevision}", false, c0.HeaderImageUrl, (InstallState.GetInstallDir() is { } idir ? AddonRegistry.Load(idir).Addons.FirstOrDefault(a => a.Id == c0.Slug)?.Revision : null), c0.Stats));
+                    else
+                        ShowAddonDetail(new AddonCard("sample", "Sample Add-on", "Sample Author", "r3", true, "", "r2",
+                            new NexusApiClient.CollectionStats(1234, 56789, 43210, 96.5, 210, DateTime.Today.AddDays(-12), DateTime.Today.AddDays(-200), 24, 3_400_000_000, false, 3,
+                                "Added new weapons and fixed a crash in the workshop. Updated three patches for the latest base revision.", DateTime.Today.AddDays(-12)), "Add-ons", true, true));
                     await Task.Delay(1500);
+                    if (_addonModRows is null)
+                    {
+                        await Shot("addon-detail-nomods");
+                        SetAddonMods(Enumerable.Range(1, 24).Select(n => new ArchiveRow($"Sample mod {n} with a fairly long display name", SizeText(n * 37_000_000L), n * 37_000_000L, "fallout4", n)).ToList(), "");
+                    }
                 }
                 if (i == 3) { TxtPhase.Text = "Downloading mod 42 of 911"; TxtItem.Text = "Sample Mod"; TxtSpeed.Text = "12.4 MB/s"; TxtCounts.Text = "41/911"; PbOverall.Value = 4.5; OnLogLine("sample log line"); FlushLog(); }
                 if (i == 4)

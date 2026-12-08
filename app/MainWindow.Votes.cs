@@ -223,12 +223,36 @@ public partial class MainWindow
             _ = ApplyUploadersAsync(CollectionSync.BaseSlug, RevisionFromJsonPath(_collectionPath), rows, RefreshArchives);
     }
 
-    /// <summary>Mod list of an installed add-on, read from its saved collection.json, with Endorse buttons.</summary>
+    private List<ArchiveRow>? _addonModRows;
+
+    /// <summary>Fills the right-hand mod list of the add-on page; null or empty shows the muted line instead.</summary>
+    private void SetAddonMods(List<ArchiveRow>? rows, string emptyText)
+    {
+        _addonModRows = rows is { Count: > 0 } ? rows : null;
+        PnlAddModsControls.IsVisible = _addonModRows is not null;
+        TxtAddModsEmpty.IsVisible = _addonModRows is null;
+        TxtAddModsEmpty.Text = emptyText;
+        RefreshAddonMods();
+    }
+
+    private void RefreshAddonMods()
+    {
+        if (_addonModRows is null) { LstAddDetMods.ItemsSource = null; TxtAddModsCount.Text = ""; return; }
+        var list = FilterSortRows(_addonModRows, TxtAddModFilter.Text, CmbAddModSort.SelectedIndex);
+        LstAddDetMods.ItemsSource = list;
+        TxtAddModsCount.Text = $"{list.Count:N0} mods";
+    }
+
+    private void OnAddModSort(object? sender, SelectionChangedEventArgs e) { if (LstAddDetMods is not null) RefreshAddonMods(); }
+    private void OnAddModFilter(object? sender, TextChangedEventArgs e) { if (LstAddDetMods is not null) RefreshAddonMods(); }
+
+    /// <summary>Mod list of an add-on, read from its saved collection.json (the installed revision, else the newest one saved), with Endorse buttons once it is installed.</summary>
     private async Task LoadAddonModsAsync(AddonCard c)
     {
-        CardAddDetMods.IsVisible = false;
-        if (c.InstalledRev is null) return;
-        var installed = int.TryParse(c.InstalledRev.TrimStart('r'), out var n) ? n : 0;
+        const string none = "The mod list appears here once this add-on's collection file has been downloaded (install it, or open its page on Nexus).";
+        SetAddonMods(null, none);
+        var installedAddon = c.InstalledRev is not null;
+        var installed = int.TryParse(c.InstalledRev?.TrimStart('r'), out var n) ? n : 0;
         var slugDir = Path.Combine(SyncCacheDir, "collections", c.Slug);
         if (!Directory.Exists(slugDir)) return;
         var best = Directory.EnumerateDirectories(slugDir)
@@ -241,13 +265,13 @@ public partial class MainWindow
         {
             rows = await Task.Run(() => VortexCollectionMapper.Map(best.Json, c.Slug).Mods
                 .Select(m => new ArchiveRow(string.IsNullOrWhiteSpace(m.DisplayName) ? m.InstallAs : m.DisplayName,
-                    m.Nexus?.FileSize is long b && b > 0 ? SizeText(b) : "?", m.Nexus?.FileSize ?? 0, m.Nexus?.Game, m.Nexus?.ModId ?? 0))
+                    m.Nexus?.FileSize is long b && b > 0 ? SizeText(b) : "?", m.Nexus?.FileSize ?? 0, m.Nexus?.Game, m.Nexus?.ModId ?? 0) { NoEndorse = !installedAddon })
                 .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList());
         }
         catch (Exception ex) { InstallLog.Info("addons", $"mod list of {c.Slug}: {ex.Message}"); return; }
         if (_addonDetailCard?.Slug != c.Slug) return;
-        LstAddDetMods.ItemsSource = rows;
-        CardAddDetMods.IsVisible = rows.Count > 0;
-        await ApplyUploadersAsync(c.Slug, best.Rev, rows, () => { if (_addonDetailCard?.Slug == c.Slug) LstAddDetMods.ItemsSource = rows.ToList(); });
+        SetAddonMods(rows, none);
+        if (installedAddon)
+            await ApplyUploadersAsync(c.Slug, best.Rev, rows, () => { if (_addonDetailCard?.Slug == c.Slug) RefreshAddonMods(); });
     }
 }

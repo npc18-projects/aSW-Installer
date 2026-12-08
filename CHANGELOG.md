@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An add-on's page now has the same two-column layout as the A StoryWealth page: picture, stats, revision and changelog, status and buttons on the left; its mods (sort, filter, Endorse) on the right. Before, the revision info sat at the bottom.
 - Endorse the base list and each add-on from its page, and say whether a revision worked for you (👍 / 👎) once 48 hours have passed since you started installing it, the same wait Vortex uses. Each revision is asked once. Installed add-ons list their mods, each with an Endorse button. You can't endorse or rate your own collection, and your own mods show no Endorse button. Nothing is ever endorsed or rated without a click.
 - An update run no longer checks the files of a mod that is still the same Nexus file it was installed from (its `meta.ini` says so). Your own edits to it are kept, and BA2s the installer patched to version 8 are no longer reinstalled on every run. "Reinstall / repair" still checks every mod. A mod with no `meta.ini` (installed before this) is checked as before.
 - SS2's Far Harbor Expansion 2.0 (new in the current list) is part of the Sim Settlements 2 group again. Left out with SS2, it was installed with its plugin switched off.

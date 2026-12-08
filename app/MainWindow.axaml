@@ -7,6 +7,17 @@
         Width="1080" Height="720"
         MinWidth="900" MinHeight="600"
         Background="#121519">
+    <Window.Resources>
+        <DataTemplate x:Key="ArchiveRowTemplate" x:DataType="local:ArchiveRow">
+            <Border Background="#171A20" CornerRadius="4" Padding="10,6" Margin="0,0,0,4">
+                <Grid ColumnDefinitions="*,90,90">
+                    <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" Foreground="#DDE2EA" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Size}" Foreground="#9AA3AE" FontSize="12" HorizontalAlignment="Right"/>
+                    <Button Grid.Column="2" Content="Endorse" Padding="8,2" FontSize="11" HorizontalAlignment="Right" Tag="{Binding}" IsVisible="{Binding CanEndorse}" Click="OnEndorse" ToolTip.Tip="Endorse this mod on Nexus. You must have downloaded it, and Nexus asks for a short wait after the download."/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
 
     <Window.Styles>
         <Style Selector="TextBlock.h1">
@@ -27,6 +38,17 @@
             <Setter Property="FontSize" Value="20"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Foreground" Value="#F2C48D"/>
+        </Style>
+        <Style Selector="TextBlock.status">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#9FE0A8"/>
+        </Style>
+        <Style Selector="TextBlock.status.warn">
+            <Setter Property="Foreground" Value="#F2C48D"/>
+        </Style>
+        <Style Selector="TextBlock.status.muted">
+            <Setter Property="Foreground" Value="#B8BEC9"/>
         </Style>
         <Style Selector="TextBlock.info">
             <Setter Property="Foreground" Value="#DDE2EA"/>
@@ -84,6 +106,16 @@
         </Style>
         <Style Selector="ListBoxItem.navItem:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="#1D2128"/>
+        </Style>
+        <Style Selector="Border.pill">
+            <Setter Property="Background" Value="#3A4150"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="10,4"/>
+        </Style>
+        <Style Selector="Border.pill > TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
         </Style>
         <Style Selector="Border.card">
             <Setter Property="Background" Value="#1D2128"/>
@@ -253,68 +285,99 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- PAGE 8: Add-on detail -->
-            <ScrollViewer x:Name="PageAddonDetail" Background="#121519" IsVisible="False">
-                <StackPanel Margin="36,28,36,28" Spacing="14" MaxWidth="1180" HorizontalAlignment="Stretch">
-                    <Border Height="200" CornerRadius="6" ClipToBounds="True">
-                        <Panel>
-                            <Image x:Name="ImgAddDet" Stretch="UniformToFill" IsVisible="False"/>
-                            <StackPanel VerticalAlignment="Bottom" Margin="18,0,0,12">
-                                <TextBlock x:Name="TxtAddDetName" FontSize="24" FontWeight="Bold" Foreground="#FDF6EC" TextWrapping="Wrap"/>
-                                <TextBlock x:Name="TxtAddDetBy" FontSize="13" Foreground="#D9CBA8"/>
+            <!-- PAGE 8: Add-on detail (same two columns as the base page) -->
+            <Grid x:Name="PageAddonDetail" Background="#121519" IsVisible="False"
+                  ColumnDefinitions="360,*" Margin="36,28,36,28">
+                <ScrollViewer Grid.Column="0" Margin="0,0,24,0">
+                    <StackPanel Spacing="14">
+                        <Border Height="200" CornerRadius="6" ClipToBounds="True">
+                            <Panel>
+                                <Image x:Name="ImgAddDet" Stretch="UniformToFill" IsVisible="False"/>
+                                <Panel>
+                                    <Panel.Background>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                            <GradientStop Color="#00000000" Offset="0"/>
+                                            <GradientStop Color="#B3000000" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Panel.Background>
+                                    <StackPanel VerticalAlignment="Bottom" Margin="18,0,0,12">
+                                        <TextBlock x:Name="TxtAddDetName" FontSize="22" FontWeight="Bold" Foreground="#FDF6EC" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="TxtAddDetBy" FontSize="12" Foreground="#D9CBA8" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Panel>
+                            </Panel>
+                        </Border>
+                        <TextBlock x:Name="TxtAddDetSummary" Classes="sub" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="TxtAddDetStats" Foreground="#F2C48D" FontSize="13" TextWrapping="Wrap" LineHeight="22"/>
+                        <StackPanel Spacing="6">
+                            <TextBlock x:Name="TxtAddDetRev" Classes="info" FontSize="13" TextWrapping="Wrap"/>
+                            <StackPanel x:Name="PnlAddDetPills" Orientation="Horizontal" Spacing="6" IsVisible="False">
+                                <Border x:Name="PillAddDetCommunity" Classes="pill"><TextBlock>Community</TextBlock></Border>
+                                <Border x:Name="PillAddDetNotListed" Classes="pill"><TextBlock>Not listed</TextBlock></Border>
                             </StackPanel>
-                        </Panel>
-                    </Border>
-                    <TextBlock x:Name="TxtAddDetSummary" Classes="sub" TextWrapping="Wrap" FontSize="13"/>
-                    <TextBlock x:Name="TxtAddDetStats" Foreground="#F2C48D" FontSize="13" TextWrapping="Wrap" LineHeight="22"/>
-                    <TextBlock x:Name="TxtAddDetStatus" Classes="sub" FontSize="12" Foreground="#B8BEC9"/>
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button x:Name="BtnAddDetInstall" Classes="primary" Click="OnAddDetInstall">Install</Button>
-                        <Button x:Name="BtnAddDetRemove" Classes="danger" Click="OnAddDetRemove" IsVisible="False">Remove</Button>
-                        <Button Click="OnAddDetBack">Back</Button>
-                    </StackPanel>
-                    <StackPanel x:Name="PnlAddDetManual" Orientation="Horizontal" Spacing="12" IsVisible="False">
-                        <Button Click="OnAddDetOpenPage">Open the collection page</Button>
-                        <Button Click="OnAddDetPick">Choose the downloaded collection…</Button>
-                    </StackPanel>
-                    <StackPanel x:Name="PnlAddVote" Spacing="6" IsVisible="False">
-                        <Button x:Name="BtnAddEndorse" Tag="addon" HorizontalAlignment="Left" Click="OnCollEndorse">Endorse this collection</Button>
-                        <TextBlock x:Name="TxtAddVote" Classes="sub" FontSize="12" TextWrapping="Wrap" IsVisible="False"/>
-                        <StackPanel x:Name="PnlAddVoteRow" Orientation="Horizontal" Spacing="8" IsVisible="False">
-                            <TextBlock Classes="sub" FontSize="12" VerticalAlignment="Center">Did this revision work for you?</TextBlock>
-                            <Button x:Name="BtnAddVoteYes" Tag="addon:up" Click="OnCollVote">👍 Yes</Button>
-                            <Button x:Name="BtnAddVoteNo" Tag="addon:down" Click="OnCollVote">👎 No</Button>
+                            <StackPanel x:Name="CardAddDetChanges" Spacing="2" IsVisible="False">
+                                <TextBlock x:Name="TxtAddDetChangesTitle" Classes="sub" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="TxtAddDetChanges" Classes="sub" FontSize="12" TextWrapping="Wrap"/>
+                            </StackPanel>
                         </StackPanel>
-                        <TextBlock x:Name="TxtAddVoteStatus" Classes="sub" FontSize="12" TextWrapping="Wrap" IsVisible="False"/>
-                    </StackPanel>
-                    <Border x:Name="CardAddDetMods" Classes="card" IsVisible="False">
+                        <StackPanel Orientation="Horizontal" Spacing="22" Margin="0,4,0,4">
+                            <StackPanel>
+                                <TextBlock x:Name="TxtAddStatMods" Classes="stat">—</TextBlock>
+                                <TextBlock Classes="sub" FontSize="11">Mods</TextBlock>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock x:Name="TxtAddStatSize" Classes="stat">—</TextBlock>
+                                <TextBlock Classes="sub" FontSize="11">Download</TextBlock>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock x:Name="TxtAddStatRev" Classes="stat">—</TextBlock>
+                                <TextBlock Classes="sub" FontSize="11">Revision</TextBlock>
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtAddDetStatus" Classes="status" TextWrapping="Wrap"/>
+                        <StackPanel x:Name="PnlAddDetManual" Spacing="6" IsVisible="False">
+                            <Button HorizontalAlignment="Stretch" Click="OnAddDetOpenPage">Open the collection page</Button>
+                            <Button HorizontalAlignment="Stretch" Click="OnAddDetPick">Choose the downloaded collection…</Button>
+                        </StackPanel>
+                        <StackPanel x:Name="PnlAddVote" Spacing="6" IsVisible="False">
+                            <Button x:Name="BtnAddEndorse" Tag="addon" HorizontalAlignment="Stretch" Click="OnCollEndorse">Endorse this collection</Button>
+                            <TextBlock x:Name="TxtAddVote" Classes="sub" FontSize="12" TextWrapping="Wrap" IsVisible="False"/>
+                            <StackPanel x:Name="PnlAddVoteRow" Orientation="Horizontal" Spacing="8" IsVisible="False">
+                                <TextBlock Classes="sub" FontSize="12" VerticalAlignment="Center">Did this revision work for you?</TextBlock>
+                                <Button x:Name="BtnAddVoteYes" Tag="addon:up" Click="OnCollVote">👍 Yes</Button>
+                                <Button x:Name="BtnAddVoteNo" Tag="addon:down" Click="OnCollVote">👎 No</Button>
+                            </StackPanel>
+                            <TextBlock x:Name="TxtAddVoteStatus" Classes="sub" FontSize="12" TextWrapping="Wrap" IsVisible="False"/>
+                        </StackPanel>
                         <StackPanel Spacing="8">
-                            <TextBlock Classes="h2">Mods in this add-on</TextBlock>
-                            <ItemsControl x:Name="LstAddDetMods">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="local:ArchiveRow">
-                                        <Border Background="#171A20" CornerRadius="4" Padding="10,6" Margin="0,0,0,4">
-                                            <Grid ColumnDefinitions="*,90,90">
-                                                <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" Foreground="#DDE2EA" FontSize="13" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding Size}" Foreground="#9AA3AE" FontSize="12" HorizontalAlignment="Right"/>
-                                                <Button Grid.Column="2" Content="Endorse" Padding="8,2" FontSize="11" HorizontalAlignment="Right" Tag="{Binding}" IsVisible="{Binding CanEndorse}" Click="OnEndorse" ToolTip.Tip="Endorse this mod on Nexus. You must have downloaded it, and Nexus asks for a short wait after the download."/>
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <Button x:Name="BtnAddDetInstall" Classes="primary" HorizontalAlignment="Stretch" Click="OnAddDetInstall">Install</Button>
+                            <Button x:Name="BtnAddDetRemove" Classes="danger" HorizontalAlignment="Stretch" Click="OnAddDetRemove" IsVisible="False">Remove</Button>
+                            <Button HorizontalAlignment="Stretch" Click="OnAddDetOpenPage">View on Nexus Mods</Button>
+                            <Button HorizontalAlignment="Stretch" Click="OnAddDetBack">Back to add-ons</Button>
                         </StackPanel>
-                    </Border>
-                    <Border x:Name="CardAddDetChanges" Classes="card" IsVisible="False">
-                        <StackPanel Spacing="8">
-                            <TextBlock x:Name="TxtAddDetChangesTitle" Classes="h2"/>
-                            <TextBlock x:Name="TxtAddDetChanges" Classes="info" TextWrapping="Wrap"/>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </ScrollViewer>
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid x:Name="ColAddMods" Grid.Column="1" RowDefinitions="Auto,*,Auto" Margin="24,0,0,0">
+                    <StackPanel Grid.Row="0" Spacing="8">
+                        <TextBlock Classes="h2">Mods</TextBlock>
+                        <Grid x:Name="PnlAddModsControls" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <ComboBox x:Name="CmbAddModSort" SelectedIndex="0" SelectionChanged="OnAddModSort">
+                                <ComboBoxItem>Name (A-Z)</ComboBoxItem>
+                                <ComboBoxItem>Size (largest first)</ComboBoxItem>
+                                <ComboBoxItem>Size (smallest first)</ComboBoxItem>
+                            </ComboBox>
+                            <TextBox Grid.Column="1" x:Name="TxtAddModFilter" PlaceholderText="Filter by name or size, e.g. 500 MB" TextChanged="OnAddModFilter"/>
+                        </Grid>
+                        <TextBlock x:Name="TxtAddModsEmpty" Classes="sub" TextWrapping="Wrap" IsVisible="False"/>
+                    </StackPanel>
+                    <ScrollViewer Grid.Row="1" Margin="0,10">
+                        <ItemsControl x:Name="LstAddDetMods" ItemTemplate="{StaticResource ArchiveRowTemplate}"/>
+                    </ScrollViewer>
+                    <TextBlock x:Name="TxtAddModsCount" Grid.Row="2" Classes="sub" Margin="0,6,0,0"/>
+                </Grid>
+            </Grid>
 
-            <!-- PAGE 9: Optional content (base + installed add-ons) -->
+<!-- PAGE 9: Optional content (base + installed add-ons) -->
             <Grid x:Name="PageOptionalTab" Background="#121519" IsVisible="False" RowDefinitions="*,Auto">
                 <ScrollViewer Grid.Row="0">
                     <StackPanel Margin="36,28,36,12" Spacing="12" MaxWidth="900" HorizontalAlignment="Left">
@@ -496,7 +559,7 @@
                                 <TextBlock Classes="sub" FontSize="11">Storage</TextBlock>
                             </StackPanel>
                         </StackPanel>
-                        <TextBlock x:Name="TxtDetailSummary" FontSize="13" FontWeight="SemiBold" Foreground="#9FE0A8" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="TxtDetailSummary" Classes="status" TextWrapping="Wrap"/>
                         <StackPanel x:Name="PnlDetailPick" Spacing="6" IsVisible="False">
                             <Button HorizontalAlignment="Stretch" Click="OnOpenNexus">Open the collection page</Button>
                             <Button HorizontalAlignment="Stretch" Click="OnPickCollection">Choose the downloaded collection…</Button>
@@ -532,19 +595,7 @@
                             </Grid>
                         </StackPanel>
                         <ScrollViewer Grid.Row="1" Margin="0,10">
-                            <ItemsControl x:Name="LstArchives">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="local:ArchiveRow">
-                                        <Border Background="#171A20" CornerRadius="4" Padding="10,6" Margin="0,0,0,4">
-                                            <Grid ColumnDefinitions="*,90,90">
-                                                <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" Foreground="#DDE2EA" FontSize="13" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding Size}" Foreground="#9AA3AE" FontSize="12" HorizontalAlignment="Right"/>
-                                                <Button Grid.Column="2" Content="Endorse" Padding="8,2" FontSize="11" HorizontalAlignment="Right" Tag="{Binding}" IsVisible="{Binding CanEndorse}" Click="OnEndorse" ToolTip.Tip="Endorse this mod on Nexus. You must have downloaded it, and Nexus asks for a short wait after the download."/>
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <ItemsControl x:Name="LstArchives" ItemTemplate="{StaticResource ArchiveRowTemplate}"/>
                         </ScrollViewer>
                         <TextBlock x:Name="TxtArchiveCount" Grid.Row="2" Classes="sub" Margin="0,6,0,0"/>
                     </Grid>

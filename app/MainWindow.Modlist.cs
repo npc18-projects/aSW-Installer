@@ -214,21 +214,40 @@ public partial class MainWindow
         TxtAddDetName.Text = c.Name;
         TxtAddDetBy.Text = $"By {c.Author} - Revision {c.Version}";
         TxtAddDetSummary.Text = _liveSummary.GetValueOrDefault(c.Slug, "");
-        TxtAddDetStats.Text = c.Stats is { } stats ? StatsDetail(stats) : "";
+        TxtAddDetStats.Text = c.Stats is { } stats ? StatsDetail(stats, stacked: true) : "";
+        TxtAddStatMods.Text = c.Stats is { } st ? st.ModCount.ToString("N0") : "—";
+        TxtAddStatSize.Text = c.Stats is { } sz && sz.SizeBytes > 0 ? SizeText(sz.SizeBytes) : "—";
+        TxtAddStatRev.Text = c.Version;
+        TxtAddDetRev.Text = $"Latest revision {c.Version}" + (c.InstalledRev is null ? "" : c.InstalledRev == "installed" ? "   ·   Installed" : $"   ·   Installed {c.InstalledRev}");
+        PnlAddDetPills.IsVisible = c.Community || c.NotListed;
+        PillAddDetCommunity.IsVisible = c.Community;
+        PillAddDetNotListed.IsVisible = c.NotListed;
         ShowChangelog(CardAddDetChanges, TxtAddDetChangesTitle, TxtAddDetChanges, c.Stats);
+        if (TxtAddDetChanges.Text is { Length: > 220 } full) TxtAddDetChanges.Text = full[..220].TrimEnd() + "…";   // an excerpt: the whole text is on Nexus
         BtnAddDetRemove.IsVisible = c.InstalledRev is not null;
         BtnAddDetRemove.Content = "Remove";
         _addonJsonPath = null;           // belongs to whichever add-on was last fetched
         PnlAddDetManual.IsVisible = false;
         var baseInstalled = InstallState.GetInstallDir() is not null;
-        TxtAddDetStatus.Text = !baseInstalled ? "Install the base list first; add-ons are placed on top of it."
-            : c.UpdateAvailable ? $"Installed ({c.InstalledRev}). A newer revision is available."
-            : c.InstalledRev is not null ? $"Installed ({c.InstalledRev}). Installing again re-applies it." : "";
+        if (!baseInstalled) SetAddDetStatus("Install the base list first; add-ons are placed on top of it.", "muted");
+        else if (c.UpdateAvailable) SetAddDetStatus($"Installed ({c.InstalledRev}). A newer revision is available.", "warn");
+        else if (c.InstalledRev is not null) SetAddDetStatus($"Installed ({c.InstalledRev}). Installing again re-applies it.", null);
+        else SetAddDetStatus("Not installed", "muted");
         BtnAddDetInstall.Content = c.UpdateAvailable ? "Update" : c.InstalledRev is not null ? "Reinstall" : "Install";
         BtnAddDetInstall.IsEnabled = baseInstalled && _cred != null && _collectionPath != null;
+        TxtAddModFilter.Text = "";
+        CmbAddModSort.SelectedIndex = 0;
         _ = LoadImageAsync(ImgAddDet, c.HeaderImageUrl, "addon-" + c.Slug);
         _ = LoadAddonModsAsync(c);
         ShowPage(8);
+    }
+
+    /// <summary>The status line under the numbers: green by default, "warn" amber, "muted" grey (same styles as the base page).</summary>
+    private void SetAddDetStatus(string text, string? kind)
+    {
+        TxtAddDetStatus.Text = text;
+        TxtAddDetStatus.Classes.Set("warn", kind == "warn");
+        TxtAddDetStatus.Classes.Set("muted", kind == "muted");
     }
 
     /// <summary>collection.json from what the user picked: the .json itself, or the .7z Nexus gives for a manual collection download.</summary>
@@ -439,13 +458,7 @@ public partial class MainWindow
             var pills = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 6, Margin = new Avalonia.Thickness(10, 10, 0, 0),
                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
             foreach (var label in new[] { c.Community ? "Community" : null, c.NotListed ? "Not listed" : null }.OfType<string>())
-                pills.Children.Add(new Border
-                {
-                    Background = new SolidColorBrush(Color.Parse("#3A4150")),
-                    CornerRadius = new Avalonia.CornerRadius(12),
-                    Padding = new Avalonia.Thickness(10, 4),
-                    Child = new TextBlock { Text = label, FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.Parse("#FFFFFF")) }
-                });
+                pills.Children.Add(new Border { Classes = { "pill" }, Child = new TextBlock { Text = label } });
             panel.Children.Add(pills);
         }
         var card = new Border
@@ -549,20 +562,25 @@ public partial class MainWindow
     private void OnArchiveSort(object? sender, SelectionChangedEventArgs e) => RefreshArchives();
     private void OnArchiveFilter(object? sender, TextChangedEventArgs e) => RefreshArchives();
 
-    private void RefreshArchives()
+    /// <summary>Filter (name or size text) and sort (A-Z, largest, smallest) shared by the base and add-on mod lists.</summary>
+    private static List<ArchiveRow> FilterSortRows(IEnumerable<ArchiveRow> rows, string? filter, int sort)
     {
-        if (_archiveRows is null) return;
-        var rows = _archiveRows.AsEnumerable();
-        var filter = TxtArchiveFilter.Text?.Trim();
+        filter = filter?.Trim();
         if (!string.IsNullOrEmpty(filter))
             rows = rows.Where(r => r.Size.Contains(filter, StringComparison.OrdinalIgnoreCase) || r.Name.Contains(filter, StringComparison.OrdinalIgnoreCase));
-        rows = CmbSort.SelectedIndex switch
+        rows = sort switch
         {
             1 => rows.OrderByDescending(r => r.Bytes),
             2 => rows.OrderBy(r => r.Bytes),
             _ => rows.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
         };
-        var list = rows.ToList();
+        return rows.ToList();
+    }
+
+    private void RefreshArchives()
+    {
+        if (_archiveRows is null) return;
+        var list = FilterSortRows(_archiveRows, TxtArchiveFilter.Text, CmbSort.SelectedIndex);
         LstArchives.ItemsSource = list;
         TxtArchiveCount.Text = $"{list.Count:N0} archives";
     }
