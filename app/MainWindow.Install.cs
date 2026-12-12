@@ -20,6 +20,38 @@ public partial class MainWindow
         TxtSpeed.Text = "";
         TxtCounts.Text = "";
         PbOverall.Value = 0;
+        ShowDownloads([]);
+    }
+
+    /// <summary>One row per file downloading now: name, MB done of its size and speed, and its own bar. Rows are reused.</summary>
+    private void ShowDownloads(IReadOnlyList<InstallRunner.DownloadSlot>? slots)
+    {
+        slots ??= [];
+        while (PnlDownloads.Children.Count > slots.Count) PnlDownloads.Children.RemoveAt(PnlDownloads.Children.Count - 1);
+        while (PnlDownloads.Children.Count < slots.Count)
+        {
+            var name = new TextBlock { Classes = { "sub" }, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
+            var size = new TextBlock { Classes = { "sub" }, Margin = new Avalonia.Thickness(12, 0, 0, 0) };
+            Grid.SetColumn(size, 1);
+            var bar = new ProgressBar { Height = 6, MinHeight = 6, Minimum = 0, Maximum = 100 };
+            PnlDownloads.Children.Add(new StackPanel
+            {
+                Spacing = 3,
+                Children = { new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { name, size } }, bar },
+            });
+        }
+        for (var i = 0; i < slots.Count; i++)
+        {
+            var d = slots[i];
+            var row = (StackPanel)PnlDownloads.Children[i];
+            var grid = (Grid)row.Children[0];
+            ((TextBlock)grid.Children[0]).Text = ShortModName(d.Label);
+            ((TextBlock)grid.Children[1]).Text = (d.MbTotal > 0 ? $"{Mb(d.MbDone)} of {Mb(d.MbTotal)}" : Mb(d.MbDone)) + $"  ·  {d.MbPerSec:F1} MB/s";
+            ((ProgressBar)row.Children[1]).Value = d.Percent;
+        }
+        PnlDownloads.IsVisible = slots.Count > 0;
+
+        static string Mb(double mb) => mb >= 1000 ? $"{mb / 1000:F2} GB" : $"{mb:F0} MB";
     }
 
     /// <summary>Install page controls and the left nav follow whether a run is active.</summary>
@@ -35,6 +67,7 @@ public partial class MainWindow
     private void OfferContinue(bool retryFailedOnly)
     {
         TxtSpeed.Text = "";
+        ShowDownloads([]);
         BtnRetry.IsVisible = retryFailedOnly;
         BtnResume.IsVisible = !retryFailedOnly;
         BtnInstallBack.IsVisible = true;

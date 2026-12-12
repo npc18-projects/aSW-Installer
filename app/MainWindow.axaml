@@ -762,6 +762,8 @@
                             <TextBlock x:Name="TxtItem" Classes="sub" TextTrimming="CharacterEllipsis"/>
                             <TextBlock x:Name="TxtSpeed" Grid.Column="1" Classes="sub" Foreground="#F2C48D"/>
                         </Grid>
+                        <!-- one bar per file downloading now (filled from MainWindow.Install.cs) -->
+                        <StackPanel x:Name="PnlDownloads" Spacing="8" Margin="0,6,0,0" IsVisible="False"/>
                     </StackPanel>
                     <Grid Grid.Row="3" RowDefinitions="Auto,*">
                         <CheckBox x:Name="ChkProblemsOnly" Content="Problems only" Margin="0,0,0,6" IsCheckedChanged="OnLogFilterChanged"/>

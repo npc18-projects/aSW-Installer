@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Each file being downloaded gets its own bar on the install page, with MB done of its size and its speed. The main bar keeps counting mods ("mod 42 of 911") instead of spinning while files download.
+
 - Install health no longer says a mod was "unpacked without its FOMOD choices" just because its archive keeps a `fomod` folder. It now flags a mod only when none of its plugins sit at the mod root (they're all in option folders MO2 never reads).
 
 - An add-on's page now looks like the Home page: a banner with its picture, name and "Revision · downloads · endorsements · mods" line, then status, stats, voting and buttons on the left, and the full changelog with the mod list under it on the right.

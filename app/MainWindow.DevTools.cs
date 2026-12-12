@@ -103,7 +103,7 @@ public partial class MainWindow
                         SetAddonMods(Enumerable.Range(1, 24).Select(n => new ArchiveRow($"Sample mod {n} with a fairly long display name", SizeText(n * 37_000_000L), n * 37_000_000L, "fallout4", n)).ToList(), "");
                     }
                 }
-                if (i == 3) { TxtPhase.Text = "Downloading mod 42 of 911"; TxtItem.Text = "Sample Mod"; TxtSpeed.Text = "12.4 MB/s"; TxtCounts.Text = "41/911"; PbOverall.Value = 4.5; OnLogLine("sample log line"); FlushLog(); }
+                if (i == 3) { TxtPhase.Text = "Downloading mod 42 of 911"; TxtItem.Text = "41/911 archives ready"; ShowDownloads([new("A Storywealth - Sim Settlements 2", 63, 1210, 1920, 8.4), new("A Storywealth - Better Locational Damage", 12, 3.1, 25.4, 2.2), new("A Storywealth - Vivid Fallout - All in One", 88, 1540, 1750, 9.1)]); TxtSpeed.Text = "12.4 MB/s"; TxtCounts.Text = "41/911"; PbOverall.Value = 4.5; OnLogLine("sample log line"); FlushLog(); }
                 if (i == 4)
                 {
                     TxtDone.Text = "All done! A StoryWealth is installed.\nPlay from the Home tab with Launch with F4SE.";

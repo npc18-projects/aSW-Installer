@@ -176,6 +176,9 @@ public partial class MainWindow
         var runner = new InstallRunner();
         var progress = new Progress<InstallRunner.ProgressInfo>(p =>
         {
+            ShowDownloads(p.Phase == "download" ? p.Downloads : []);
+            // A per-file report only moves the file bars: the phase line and the overall bar keep the "mod N of M" count.
+            if (p.Downloads != null && TxtCounts.Text != "") { TxtSpeed.Text = p.Speed ?? ""; return; }
             TxtPhase.Text = p.Phase switch
             {
                 "plan" => "Reading the mod list…",

@@ -76,7 +76,11 @@ public sealed class InstallRunner
     public static bool IsMo2Of(string? exePath, string instanceDir) =>
         exePath is null || Mo2InstanceWriter.IsInsideFolder(instanceDir, exePath);
 
-    public sealed record ProgressInfo(int Current, int Total, string Phase, string CurrentItem, string? Speed = null);
+    public sealed record ProgressInfo(int Current, int Total, string Phase, string CurrentItem, string? Speed = null,
+        IReadOnlyList<DownloadSlot>? Downloads = null);
+
+    /// <summary>One file downloading now, for its own bar: MB so far, file size in MB (0 = unknown) and speed.</summary>
+    public sealed record DownloadSlot(string Label, int Percent, double MbDone, double MbTotal, double MbPerSec);
 
     /// <summary>Raised per log line — UI hooks this to show a live log tail.</summary>
     public static event Action<string>? UiLogLine;
@@ -951,18 +955,32 @@ if (numbered >= 1) dumpSignature = true;
 
         // Downloads run in parallel but share one progress line, so keep every
         // active one here (in start order) and report them together.
-        private sealed class ActiveDownload(string label)
+        private sealed class ActiveDownload(string label, long bytes)
         {
             public readonly string Label = label;
+            public readonly double MbTotal = bytes / 1_000_000.0;
             public int Percent;
             public double MbDone;
             public readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
         }
         private readonly List<ActiveDownload> _active = [];
 
+        private void Report()
+        {
+            string line, detail; List<DownloadSlot> slots;
+            lock (_active)
+            {
+                line = FormatDownloadLine(_active.Select(a => (a.Label, a.Percent)).ToList());
+                slots = _active.Select(a => new DownloadSlot(a.Label, a.Percent, a.MbDone, a.MbTotal,
+                    a.MbDone / Math.Max(a.Clock.Elapsed.TotalSeconds, 0.1))).ToList();
+                detail = $"{slots.Sum(x => x.MbDone):F1} MB @ {slots.Sum(x => x.MbPerSec):F0} MB/s";
+            }
+            _progress?.Report(new(0, 0, "download", line, detail, slots));
+        }
+
         public async Task DownloadAsync(string url, string destPath, string label, long expectedBytes)
         {
-            var me = new ActiveDownload(label);
+            var me = new ActiveDownload(label, expectedBytes);
             lock (_active) _active.Add(me);
             var last = -1;
             var prog = new Progress<double>(p =>
@@ -970,18 +988,13 @@ if (numbered >= 1) dumpSignature = true;
                 var pc = (int)p;
                 if (pc == last) return;
                 last = pc;
-                string line, detail;
                 lock (_active)
                 {
                     if (!_active.Contains(me)) return;   // a late callback after this download ended
                     me.Percent = pc;
                     me.MbDone = expectedBytes * p / 100.0 / 1_000_000.0;
-                    line = FormatDownloadLine(_active.Select(a => (a.Label, a.Percent)).ToList());
-                    var mb = _active.Sum(a => a.MbDone);
-                    var speed = _active.Sum(a => a.MbDone / Math.Max(a.Clock.Elapsed.TotalSeconds, 0.1));
-                    detail = $"{mb:F1} MB @ {speed:F0} MB/s";
                 }
-                _progress?.Report(new(0, 0, "download", line, detail));
+                Report();
             });
             try
             {
@@ -990,6 +1003,7 @@ if (numbered >= 1) dumpSignature = true;
             finally
             {
                 lock (_active) _active.Remove(me);
+                Report();   // drop its bar straight away
             }
             InstallLog.Info("download", $"fetched {Path.GetFileName(destPath)}");
         }
