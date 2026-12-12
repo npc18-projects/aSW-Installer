@@ -19,7 +19,8 @@ from datetime import datetime, timezone
 API = "https://discord.com/api/v10"
 UA = "DiscordBot (https://github.com/npc18-projects/aSW-Installer, 1.0)"
 LINK = re.compile(r"nexusmods\.com/(?:games/)?fallout4/collections/([a-z0-9]+)", re.I)
-SKIP_GROUP = {"official", "unofficial", "community"}
+# Status and label tags: never a group, though they stay in "tags".
+SKIP_GROUP = {"official", "unofficial", "community", "beta", "release", "asw", "special instructions", "unsupported"}
 
 
 class Source:
