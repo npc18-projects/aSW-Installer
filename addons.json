@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedUtc": "2026-12-12T13:36:04Z",
+  "updatedUtc": "2026-12-12T19:44:46Z",
   "addons": [
     {
       "slug": "oof3ee",
@@ -338,10 +338,11 @@
       "slug": "8uujzo",
       "group": "Gameplay",
       "tags": [
-        "Gameplay"
+        "Gameplay",
+        "."
       ],
       "source": "community",
-      "approved": false,
+      "approved": true,
       "title": "asw-Fusion Framework Addon",
       "post": "https://discord.com/channels/944339596274204682/1580972278131466291"
     },
