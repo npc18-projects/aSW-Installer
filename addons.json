@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedUtc": "2026-12-12T13:34:09Z",
+  "updatedUtc": "2026-12-12T13:36:04Z",
   "addons": [
     {
       "slug": "oof3ee",
@@ -14,207 +14,6 @@
       "approved": false,
       "title": "aSW Expanded - AFT(Plus)",
       "post": "https://discord.com/channels/944339596274204682/1374140042188165302"
-    },
-    {
-      "slug": "un4g1t",
-      "group": "aSW",
-      "tags": [
-        "aSW",
-        "Gameplay"
-      ],
-      "source": "official",
-      "approved": false,
-      "title": "aSW - Base Object Swapper Fun",
-      "post": "https://discord.com/channels/944339596274204682/1445127705715540079"
-    },
-    {
-      "slug": "jj9yjt",
-      "group": "aSW",
-      "tags": [
-        "aSW",
-        "Gameplay"
-      ],
-      "source": "official",
-      "approved": false,
-      "title": "aSW - Nuka Cola Addicts",
-      "post": "https://discord.com/channels/944339596274204682/1461406719975362590"
-    },
-    {
-      "slug": "f5tb0e",
-      "group": "aSW",
-      "tags": [
-        "aSW"
-      ],
-      "source": "official",
-      "approved": false,
-      "title": "aSW Expanded - NSFW Compendium",
-      "post": "https://discord.com/channels/944339596274204682/1340745411794571274"
-    },
-    {
-      "slug": "wyuooc",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "Visuals"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Animation Aggregation (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1569157808140722256"
-    },
-    {
-      "slug": "f8vann",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "Gameplay",
-        "Environment"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Cambridge Chaos (Unoficial)",
-      "post": "https://discord.com/channels/944339596274204682/1425174635833725009"
-    },
-    {
-      "slug": "jungix",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "Gameplay",
-        "Weapons/Armour"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - CC Support (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1423114766112522412"
-    },
-    {
-      "slug": "qyaj53",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "Gameplay",
-        "Environment",
-        "Visuals"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Concord Mania (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1423089605804298280"
-    },
-    {
-      "slug": "h3vbw8",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "Gameplay"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Creature Madness Friends (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1514297072969580805"
-    },
-    {
-      "slug": "bcszqx",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "Gameplay"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Fieldtrip Frenzy (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1423502449020244091"
-    },
-    {
-      "slug": "cljxer",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "Gameplay",
-        "Environment"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Lexington Insanity (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1425180209174413323"
-    },
-    {
-      "slug": "nvta05",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "Gameplay",
-        "Environment"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Malden Mayhem (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1425175685269553223"
-    },
-    {
-      "slug": "ia5w5q",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "Weapons/Armour"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Power Armor Garage (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1485298197101281302"
-    },
-    {
-      "slug": "cnrhzb",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "aSW",
-        "Gameplay"
-      ],
-      "source": "official",
-      "approved": false,
-      "title": "aSW - Ruthless Commonwealth (Beta)",
-      "post": "https://discord.com/channels/944339596274204682/1551266600680951838"
-    },
-    {
-      "slug": "b6fny9",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "Gameplay",
-        "Settlements"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - SimSanity (unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1500341144599662614"
-    },
-    {
-      "slug": "yz9jrb",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "Environment",
-        "Visuals"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Summer Paradise (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1514288858097782864"
-    },
-    {
-      "slug": "3so99g",
-      "group": "Beta",
-      "tags": [
-        "Beta",
-        "Gameplay",
-        "Weapons/Armour"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - The Armoury (Uofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1486180149081935922"
     },
     {
       "slug": "s56tzt",
@@ -255,6 +54,110 @@
       "post": "https://discord.com/channels/944339596274204682/1414659305164247040"
     },
     {
+      "slug": "uag1ue",
+      "group": "Environment",
+      "tags": [
+        "Release",
+        ".",
+        "Environment"
+      ],
+      "source": "community",
+      "approved": true,
+      "title": "aSW - Ear Candy (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1565686270145986610"
+    },
+    {
+      "slug": "yz9jrb",
+      "group": "Environment",
+      "tags": [
+        "Beta",
+        ".",
+        "Environment",
+        "Visuals"
+      ],
+      "source": "community",
+      "approved": true,
+      "title": "aSW - Summer Paradise (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1514288858097782864"
+    },
+    {
+      "slug": "4qqfrm",
+      "group": "Environment",
+      "tags": [
+        "Release",
+        "Environment",
+        "Visuals"
+      ],
+      "source": "community",
+      "approved": false,
+      "title": "aSW - Surreal Nature",
+      "post": "https://discord.com/channels/944339596274204682/1435098635510747320"
+    },
+    {
+      "slug": "wrbrop",
+      "group": "Gameplay",
+      "tags": [
+        "Release",
+        "Gameplay"
+      ],
+      "source": "community",
+      "approved": false,
+      "title": "aSW - Ash's YAE Deluxe (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1476438270681415873"
+    },
+    {
+      "slug": "un4g1t",
+      "group": "Gameplay",
+      "tags": [
+        "aSW",
+        "Gameplay"
+      ],
+      "source": "official",
+      "approved": false,
+      "title": "aSW - Base Object Swapper Fun",
+      "post": "https://discord.com/channels/944339596274204682/1445127705715540079"
+    },
+    {
+      "slug": "f8vann",
+      "group": "Gameplay",
+      "tags": [
+        "Beta",
+        "Gameplay",
+        "Environment"
+      ],
+      "source": "community",
+      "approved": false,
+      "title": "aSW - Cambridge Chaos (Unoficial)",
+      "post": "https://discord.com/channels/944339596274204682/1425174635833725009"
+    },
+    {
+      "slug": "jungix",
+      "group": "Gameplay",
+      "tags": [
+        "Beta",
+        "Gameplay",
+        "Weapons/Armour"
+      ],
+      "source": "community",
+      "approved": false,
+      "title": "aSW - CC Support (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1423114766112522412"
+    },
+    {
+      "slug": "qyaj53",
+      "group": "Gameplay",
+      "tags": [
+        "Beta",
+        "Gameplay",
+        "Environment",
+        "Visuals"
+      ],
+      "source": "community",
+      "approved": false,
+      "title": "aSW - Concord Mania (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1423089605804298280"
+    },
+    {
       "slug": "lv0i1v",
       "group": "Gameplay",
       "tags": [
@@ -264,6 +167,149 @@
       "approved": false,
       "title": "aSW - Creature Madness",
       "post": "https://discord.com/channels/944339596274204682/1424506389107052686"
+    },
+    {
+      "slug": "h3vbw8",
+      "group": "Gameplay",
+      "tags": [
+        "Beta",
+        "Gameplay",
+        "."
+      ],
+      "source": "community",
+      "approved": true,
+      "title": "aSW - Creature Madness Friends (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1514297072969580805"
+    },
+    {
+      "slug": "bcszqx",
+      "group": "Gameplay",
+      "tags": [
+        "Beta",
+        "Gameplay"
+      ],
+      "source": "community",
+      "approved": false,
+      "title": "aSW - Fieldtrip Frenzy (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1423502449020244091"
+    },
+    {
+      "slug": "cyx00g",
+      "group": "Gameplay",
+      "tags": [
+        "Release",
+        "Gameplay",
+        "."
+      ],
+      "source": "community",
+      "approved": true,
+      "title": "aSW - Friends in Arms (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1579291776500506754"
+    },
+    {
+      "slug": "cljxer",
+      "group": "Gameplay",
+      "tags": [
+        "Beta",
+        "Gameplay",
+        "Environment"
+      ],
+      "source": "community",
+      "approved": false,
+      "title": "aSW - Lexington Insanity (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1425180209174413323"
+    },
+    {
+      "slug": "nvta05",
+      "group": "Gameplay",
+      "tags": [
+        "Beta",
+        "Gameplay",
+        "Environment"
+      ],
+      "source": "community",
+      "approved": false,
+      "title": "aSW - Malden Mayhem (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1425175685269553223"
+    },
+    {
+      "slug": "jj9yjt",
+      "group": "Gameplay",
+      "tags": [
+        "aSW",
+        "Gameplay"
+      ],
+      "source": "official",
+      "approved": false,
+      "title": "aSW - Nuka Cola Addicts",
+      "post": "https://discord.com/channels/944339596274204682/1461406719975362590"
+    },
+    {
+      "slug": "pxseri",
+      "group": "Gameplay",
+      "tags": [
+        "Release",
+        "Gameplay",
+        ".",
+        "Weapons/Armour"
+      ],
+      "source": "community",
+      "approved": true,
+      "title": "aSW - Pimp-Boy (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1570061249474076673"
+    },
+    {
+      "slug": "lv3lfb",
+      "group": "Gameplay",
+      "tags": [
+        "Release",
+        "Gameplay",
+        "."
+      ],
+      "source": "community",
+      "approved": true,
+      "title": "aSW - Quester's Paradise (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1578872401968496651"
+    },
+    {
+      "slug": "cnrhzb",
+      "group": "Gameplay",
+      "tags": [
+        "Beta",
+        "aSW",
+        "Gameplay"
+      ],
+      "source": "official",
+      "approved": false,
+      "title": "aSW - Ruthless Commonwealth (Beta)",
+      "post": "https://discord.com/channels/944339596274204682/1551266600680951838"
+    },
+    {
+      "slug": "b6fny9",
+      "group": "Gameplay",
+      "tags": [
+        "Beta",
+        "Gameplay",
+        ".",
+        "Settlements"
+      ],
+      "source": "community",
+      "approved": true,
+      "title": "aSW - SimSanity (unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1500341144599662614"
+    },
+    {
+      "slug": "3so99g",
+      "group": "Gameplay",
+      "tags": [
+        "Beta",
+        "Gameplay",
+        "Weapons/Armour"
+      ],
+      "source": "community",
+      "approved": false,
+      "title": "aSW - The Armoury (Uofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1486180149081935922"
     },
     {
       "slug": "rx1hnm",
@@ -358,6 +404,18 @@
       "post": "https://discord.com/channels/944339596274204682/1433165901204689008"
     },
     {
+      "slug": "eguvuf",
+      "group": "Other",
+      "tags": [
+        "Release",
+        "."
+      ],
+      "source": "community",
+      "approved": true,
+      "title": "aSW - The Thuggiestverse (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1576286566543007884"
+    },
+    {
       "slug": "t7a9r4",
       "group": "Other",
       "tags": [],
@@ -365,6 +423,17 @@
       "approved": false,
       "title": "aSW Expanded - Environment",
       "post": "https://discord.com/channels/944339596274204682/1252309039488958587"
+    },
+    {
+      "slug": "f5tb0e",
+      "group": "Other",
+      "tags": [
+        "aSW"
+      ],
+      "source": "official",
+      "approved": false,
+      "title": "aSW Expanded - NSFW Compendium",
+      "post": "https://discord.com/channels/944339596274204682/1340745411794571274"
     },
     {
       "slug": "o19d9r",
@@ -430,91 +499,6 @@
       "post": "https://discord.com/channels/944339596274204682/1524883403927720006"
     },
     {
-      "slug": "wrbrop",
-      "group": "Release",
-      "tags": [
-        "Release",
-        "Gameplay"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Ash's YAE Deluxe (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1476438270681415873"
-    },
-    {
-      "slug": "uag1ue",
-      "group": "Release",
-      "tags": [
-        "Release",
-        "Environment"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Ear Candy (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1565686270145986610"
-    },
-    {
-      "slug": "cyx00g",
-      "group": "Release",
-      "tags": [
-        "Release",
-        "Gameplay"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Friends in Arms (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1579291776500506754"
-    },
-    {
-      "slug": "pxseri",
-      "group": "Release",
-      "tags": [
-        "Release",
-        "Gameplay",
-        "Weapons/Armour"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Pimp-Boy (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1570061249474076673"
-    },
-    {
-      "slug": "lv3lfb",
-      "group": "Release",
-      "tags": [
-        "Release",
-        "Gameplay"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Quester's Paradise (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1578872401968496651"
-    },
-    {
-      "slug": "4qqfrm",
-      "group": "Release",
-      "tags": [
-        "Release",
-        "Environment",
-        "Visuals"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - Surreal Nature",
-      "post": "https://discord.com/channels/944339596274204682/1435098635510747320"
-    },
-    {
-      "slug": "eguvuf",
-      "group": "Release",
-      "tags": [
-        "Release"
-      ],
-      "source": "community",
-      "approved": false,
-      "title": "aSW - The Thuggiestverse (Unofficial)",
-      "post": "https://discord.com/channels/944339596274204682/1576286566543007884"
-    },
-    {
       "slug": "elf8ao",
       "group": "Visuals",
       "tags": [
@@ -536,6 +520,31 @@
       "approved": false,
       "title": "A Storywealth - Pickman's Passion",
       "post": "https://discord.com/channels/944339596274204682/1470772246359314503"
+    },
+    {
+      "slug": "wyuooc",
+      "group": "Visuals",
+      "tags": [
+        "Beta",
+        ".",
+        "Visuals"
+      ],
+      "source": "community",
+      "approved": true,
+      "title": "aSW - Animation Aggregation (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1569157808140722256"
+    },
+    {
+      "slug": "ia5w5q",
+      "group": "Weapons/Armour",
+      "tags": [
+        "Beta",
+        "Weapons/Armour"
+      ],
+      "source": "community",
+      "approved": false,
+      "title": "aSW - Power Armor Garage (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1485298197101281302"
     }
   ]
 }
