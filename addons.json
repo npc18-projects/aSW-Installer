@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedUtc": "2026-12-12T19:44:46Z",
+  "updatedUtc": "2026-12-20T13:22:06Z",
   "addons": [
     {
       "slug": "oof3ee",
@@ -297,6 +297,18 @@
       "approved": true,
       "title": "aSW - SimSanity (unofficial)",
       "post": "https://discord.com/channels/944339596274204682/1500341144599662614"
+    },
+    {
+      "slug": "vicmar",
+      "group": "Gameplay",
+      "tags": [
+        "Release",
+        "Gameplay"
+      ],
+      "source": "community",
+      "approved": false,
+      "title": "aSW - Stimpak (Unofficial)",
+      "post": "https://discord.com/channels/944339596274204682/1584189074036756701"
     },
     {
       "slug": "3so99g",
