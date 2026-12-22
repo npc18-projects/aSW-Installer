@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedUtc": "2026-12-20T13:22:06Z",
+  "updatedUtc": "2026-12-22T01:28:44Z",
   "addons": [
     {
       "slug": "oof3ee",
@@ -207,6 +207,18 @@
       "post": "https://discord.com/channels/944339596274204682/1579291776500506754"
     },
     {
+      "slug": "8uujzo",
+      "group": "Gameplay",
+      "tags": [
+        "Gameplay",
+        "."
+      ],
+      "source": "community",
+      "approved": true,
+      "title": "aSW - Fusion Framework (Unoffical)",
+      "post": "https://discord.com/channels/944339596274204682/1580972278131466291"
+    },
+    {
       "slug": "cljxer",
       "group": "Gameplay",
       "tags": [
@@ -345,18 +357,6 @@
       "approved": false,
       "title": "aSW-Faction Addon",
       "post": "https://discord.com/channels/944339596274204682/1454453720204185651"
-    },
-    {
-      "slug": "8uujzo",
-      "group": "Gameplay",
-      "tags": [
-        "Gameplay",
-        "."
-      ],
-      "source": "community",
-      "approved": true,
-      "title": "asw-Fusion Framework Addon",
-      "post": "https://discord.com/channels/944339596274204682/1580972278131466291"
     },
     {
       "slug": "yisqmu",
