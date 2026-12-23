@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedUtc": "2026-12-22T01:28:44Z",
+  "updatedUtc": "2026-12-23T10:06:10Z",
   "addons": [
     {
       "slug": "oof3ee",
@@ -210,11 +210,11 @@
       "slug": "8uujzo",
       "group": "Gameplay",
       "tags": [
-        "Gameplay",
-        "."
+        "Beta",
+        "Gameplay"
       ],
       "source": "community",
-      "approved": true,
+      "approved": false,
       "title": "aSW - Fusion Framework (Unoffical)",
       "post": "https://discord.com/channels/944339596274204682/1580972278131466291"
     },
@@ -315,10 +315,11 @@
       "group": "Gameplay",
       "tags": [
         "Release",
-        "Gameplay"
+        "Gameplay",
+        "."
       ],
       "source": "community",
-      "approved": false,
+      "approved": true,
       "title": "aSW - Stimpak (Unofficial)",
       "post": "https://discord.com/channels/944339596274204682/1584189074036756701"
     },
